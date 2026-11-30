@@ -43,6 +43,14 @@ export const TOOLS = Object.freeze([
     enabled: true,
   },
   {
+    toolId: "hit-the-target",
+    title: "Hit the Target: Numbers Game",
+    topic: "Computation with integers",
+    stage: "Stage 4",
+    path: "tools/number-algebra/computation-with-integers/hit-the-target/quiz.html",
+    enabled: true,
+  },
+  {
     // The copy-me example in portal/quiz-template.html. Also used by demo mode.
     toolId: "times-tables",
     title: "Times Tables Check-in (sample)",
