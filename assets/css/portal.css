@@ -4,7 +4,7 @@
    every page reads them from here. --accent is the main button/highlight colour.
    ========================================================================== */
 :root{
-  /* Colours match the Maths Hub site (assets/css/styles.css). */
+  /* Colours match the Maths in Action site (assets/css/styles.css). */
   --bg:#f7fafa;          /* page background */
   --card:#ffffff;        /* cards and pop-ups */
   --ink:#0f172a;         /* main text */

@@ -1,4 +1,4 @@
-# Maths Hub
+# Maths in Action
 
 Interactive maths teaching tools and student practice, organised to match the
 NSW Mathematics K–10 Syllabus (2022). It covers Stages 4–5 now, with Stage 3 and Stage 6 to come.

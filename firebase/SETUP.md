@@ -1,4 +1,4 @@
-# Setting up Firebase for the Maths Hub portal
+# Setting up Firebase for the Maths in Action portal
 
 The portal lets teachers create student logins, print login cards, set quizzes
 and see results. Students sign in with an 8-character code, and every quiz

@@ -13,7 +13,7 @@
  *
  * This portal runs on the free Spark plan: no Cloud Functions are needed.
  */
-export const PLATFORM_NAME = "Maths Hub";
+export const PLATFORM_NAME = "Maths in Action";
 
 export const FIREBASE_CONFIG = {
   apiKey: "AIzaSyAIto_Byi19j3XR9epwpvpjyv5C_lw7Sc0",

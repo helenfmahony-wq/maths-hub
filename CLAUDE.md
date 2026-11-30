@@ -1,4 +1,4 @@
-# Maths Hub: notes for Claude
+# Maths in Action: notes for Claude
 
 Read README.md first: it describes the folder layout (tools/<strand>/<focus-area>/<tool>/,
 following the NSW Mathematics K–10 syllabus) and how to add a tool.

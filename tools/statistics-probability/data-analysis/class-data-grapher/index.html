@@ -271,7 +271,7 @@ function persist() {
 function save() { persist(); report(); }
 function resetAnswers(s) { s.answers = {}; s.first = {}; s.saved = false; }
 
-/* ---------- Maths Hub portal: progress, "Submit my work" and saving ----------
+/* ---------- Maths in Action portal: progress, "Submit my work" and saving ----------
    Each data set is marked out of 4: 1 for labelling the graph, plus 1 for each of the
    3 questions answered correctly on the first try. Progress is reported after every step
    (this powers the Submit my work button), and the score is saved when all 3 questions
@@ -825,7 +825,7 @@ function renderAll() { clearArmed = false; S(); renderStep1(); renderStep2(); re
 renderAll();
 </script>
 
-<!-- Maths Hub student sign-in, guest option and "Submit my work" button. Keep this last before </body>. -->
+<!-- Maths in Action student sign-in, guest option and "Submit my work" button. Keep this last before </body>. -->
 <script src="../../../../assets/js/portal/quizSignIn.js"></script>
 </body>
 </html>

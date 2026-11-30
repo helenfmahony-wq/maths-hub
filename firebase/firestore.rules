@@ -1,6 +1,6 @@
 rules_version = '2';
 
-// Maths Hub portal — Firestore security rules (free Spark plan, no Cloud Functions).
+// Maths in Action portal — Firestore security rules (free Spark plan, no Cloud Functions).
 //
 // HOW SIGN-IN WORKS
 //   * Teachers sign in with email + password. An account is only a teacher if

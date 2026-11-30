@@ -15,7 +15,7 @@
   // The site-wide Sweet / Mild / Medium / Spicy levels.
   // count: how many number cards. big: [fewest, most, default] big numbers.
   // ops: the signs allowed. min/max: the range the target is picked from.
-  // secs: suggested timer. heat/colour match the other Maths Hub quizzes.
+  // secs: suggested timer. heat/colour match the other Maths in Action quizzes.
   var LEVELS = {
     sweet:  { id: "sweet",  label: "Sweet",  heat: "🍬", colour: "#16a34a", wash: "#dcfce7", count: 5, big: [0, 0, 0], ops: ["+", "−"],
               min: 21,  max: 40,  secs: 120, blurb: "5 small numbers. Add and subtract only. Target 21 to 40." },
