@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hit the Target: Quick-finisher challenge sheet</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="hit-the-target.css">
+<!--
+  Printable extension sheet for students who finish early. Each challenge uses
+  every number AND all four signs (+ − × ÷) at least once. A new set is made
+  each time the page opens; the answer page prints after the student page.
+-->
+<style>
+  @page { size: A4; margin: 14mm; }
+  .bar { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; justify-content: center; padding: 14px; background: #fff; border-bottom: 1px solid var(--ht-line); }
+  .sheet { background: #fff; max-width: 210mm; margin: 18px auto; padding: 14mm; box-shadow: var(--ht-shadow); }
+  .sheet h1 { margin: 0; font-size: 1.5rem; }
+  .sub { color: var(--ht-muted); margin: 2px 0 10px; }
+  .name { display: flex; gap: 24px; margin: 6px 0 12px; font-weight: 600; }
+  .name span { flex: 1; border-bottom: 1px solid #94a3b8; padding-bottom: 2px; }
+  .rules { border: 2px solid var(--ht-primary); border-radius: 12px; padding: 8px 14px; margin-bottom: 12px; font-size: .95rem; }
+  .rules ul { margin: 4px 0 0; padding-left: 20px; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .q { border: 1px solid #cbd5e1; border-radius: 12px; padding: 10px 12px; break-inside: avoid; min-height: 200px; display: flex; flex-direction: column; }
+  .q-head { display: flex; justify-content: space-between; align-items: center; font-weight: 700; }
+  .q-target { font: 800 1.5rem "Poppins", sans-serif; color: #0f172a; border: 3px solid #0f172a; border-radius: 8px; padding: 0 12px; }
+  body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .nums { display: flex; gap: 6px; margin: 8px 0; }
+  .nums b { border: 2px solid var(--ht-primary); border-radius: 8px; min-width: 38px; height: 38px; display: grid; place-items: center; font: 800 1.1rem "Poppins", sans-serif; }
+  .nums b.big { border-color: var(--ht-accent-dark); background: var(--ht-accent-light); }
+  .signs { font-size: .85rem; color: var(--ht-muted); }
+  .lines { flex: 1; background: repeating-linear-gradient(#fff 0 25px, #e2e8f0 25px 26px); margin-top: 6px; }
+  .answers { break-before: page; }
+  #answers { display: grid; grid-template-columns: 1fr 1fr; gap: 0 20px; }
+  .ans { border-bottom: 1px solid #e2e8f0; padding: 8px 0; break-inside: avoid; }
+  .ans p { margin: 2px 0; font: 600 1rem "Poppins", sans-serif; }
+  @media print {
+    body { background: #fff; }
+    .bar { display: none; }
+    .sheet { box-shadow: none; margin: 0; padding: 0; max-width: none; }
+    .no-answers .answers { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="bar">
+  <button class="ht-btn" type="button" id="printBtn">🖨 Print</button>
+  <button class="ht-btn ghost" type="button" id="newBtn">↻ New set of challenges</button>
+  <label style="font-weight:600"><input type="checkbox" id="withAns" checked> Print the answer page too</label>
+  <a class="ht-link" href="index.html" style="color:var(--ht-primary-dark);font-weight:600">← Back to the class version</a>
+</div>
+
+<div class="sheet" id="studentPage">
+  <h1>Hit the Target: Quick-finisher challenge</h1>
+  <p class="sub">Finished early? Try these. They're harder than the board.</p>
+  <div class="name"><span>Name:</span><span>Class:</span></div>
+  <div class="rules"><b>Rules</b>
+    <ul>
+      <li>Use <b>every number</b>, each one only once.</li>
+      <li>Use <b>+, −, × and ÷ at least once each</b> in every challenge.</li>
+      <li>Every answer along the way must be a whole number above zero.</li>
+      <li>Can't hit it exactly? Get as close as you can.</li>
+    </ul>
+  </div>
+  <div class="grid" id="grid"></div>
+</div>
+
+<div class="sheet answers" id="answerPage">
+  <h1>Answers (one way for each)</h1>
+  <p class="sub">There are often other ways. Any working that follows the rules is correct.</p>
+  <div id="answers"></div>
+</div>
+
+<script src="hit-the-target.js"></script>
+<script>
+(function () {
+  "use strict";
+  var COUNT = 6;
+  var $ = function (id) { return document.getElementById(id); };
+  function make() {
+    var qs = [];
+    while (qs.length < COUNT) { var c = window.HitTarget.newChallenge(); if (c) qs.push(c); }
+    $("grid").innerHTML = qs.map(function (q, i) {
+      return '<div class="q"><div class="q-head"><span>Challenge ' + (i + 1) + '</span><span>Target <span class="q-target">' + q.target + '</span></span></div>' +
+        '<div class="nums">' + q.numbers.map(function (n) { return '<b class="' + (n >= 25 ? "big" : "") + '">' + n + "</b>"; }).join("") + "</div>" +
+        '<div class="signs">Signs used: &nbsp;+ ☐ &nbsp; − ☐ &nbsp; × ☐ &nbsp; ÷ ☐</div><div class="lines"></div></div>';
+    }).join("");
+    $("answers").innerHTML = qs.map(function (q, i) {
+      return '<div class="ans"><b>Challenge ' + (i + 1) + "</b> · numbers " + q.numbers.join(", ") + " · target " + q.target +
+        q.solution.map(function (s) { return "<p>" + s.a + " " + s.op + " " + s.b + " = " + s.c + "</p>"; }).join("") + "</div>";
+    }).join("");
+  }
+  $("newBtn").addEventListener("click", make);
+  $("withAns").addEventListener("change", function () { document.body.classList.toggle("no-answers", !this.checked); });
+  $("printBtn").addEventListener("click", function () { try { window.print(); } catch (e) {} });
+  make();
+})();
+</script>
+</body>
+</html>

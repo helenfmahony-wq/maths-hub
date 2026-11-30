@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hit the Target: Class Numbers Game</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="hit-the-target.css">
+<style>
+  .stage { max-width: 1100px; margin: 0 auto; padding: 18px 20px 40px; display: flex; flex-direction: column; gap: 18px; }
+  .settings { display: flex; flex-wrap: wrap; gap: 16px 22px; align-items: flex-end; justify-content: center; }
+  .board { display: grid; gap: 22px; padding: 28px 22px; text-align: center; }
+  .board .ht-tile { min-width: 96px; height: 96px; font-size: 2.6rem; }
+  .board .ht-target { font-size: 6rem; }
+  .level-tag { justify-self: center; border: 2px solid; border-radius: 999px; padding: 6px 16px; font-weight: 700; }
+  .controls { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
+  .step-num { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: rgba(255,255,255,.25); font-size: .8rem; }
+    .status { font-size: 1.15rem; font-weight: 600; color: var(--ht-primary-dark); min-height: 1.5em; }
+  .timesup { font: 800 2.2rem "Poppins", sans-serif; color: #dc2626; }
+  .solution { font: 700 1.6rem "Poppins", sans-serif; display: grid; gap: 6px; justify-content: center; }
+  .solution div { animation: ht-flip .4s ease both; }
+  .solution div:last-child { color: var(--ht-good); }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  .two h2 { margin: 0 0 6px; font-size: 1.1rem; }
+  .key { display: grid; gap: 8px; font-size: 1rem; }
+  .key div { display: flex; gap: 12px; align-items: center; }
+  .key .ht-stars { width: 5ch; font-size: 1.2rem; }
+  details.ht-card summary { cursor: pointer; font: 700 1.05rem "Poppins", sans-serif; }
+  details.ht-card[open] summary { margin-bottom: 14px; }
+  .plan { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+  .hide-in-full { }
+  body.full .ht-top, body.full .hide-in-full { display: none !important; }
+  body.full .stage { max-width: none; padding-top: 10px; }
+  body.full .board .ht-tile { min-width: 120px; height: 120px; font-size: 3.4rem; }
+  body.full .board .ht-target { font-size: 8rem; }
+  .exit-full { position: fixed; top: 10px; right: 10px; z-index: 5; }
+  @media (max-width: 760px) { .two { grid-template-columns: 1fr; } .board .ht-target { font-size: 4rem; } .board .ht-tile { min-width: 70px; height: 70px; font-size: 1.9rem; } }
+</style>
+</head>
+<body>
+
+<header class="ht-top">
+  <a class="ht-brand" href="../../../../teacher-tools.html"><span class="ht-logo" aria-hidden="true"></span>Hit the Target <span class="ht-muted" style="font-weight:600;font-size:.9rem">· Class version</span></a>
+  <div class="ht-spacer"></div>
+  <a class="ht-link" href="lesson-plan.docx" download>Lesson plan (Word)</a>
+  <a class="ht-link" href="lesson-plan.pdf" download>Lesson plan (PDF)</a>
+  <a class="ht-link" href="extension.html" target="_blank">Quick-finisher sheet</a>
+  <a class="ht-link" href="quiz.html">Student version →</a>
+</header>
+
+<main class="stage">
+
+  <section class="ht-card settings hide-in-full" aria-label="Game settings">
+    <div class="ht-field">Level
+      <div class="ht-seg" id="levelSeg">
+        <button type="button" data-level="sweet" class="on">🍬 Sweet</button>
+        <button type="button" data-level="mild">🌱 Mild</button>
+        <button type="button" data-level="medium">🌶️ Medium</button>
+        <button type="button" data-level="spicy">🔥 Spicy</button>
+      </div>
+    </div>
+    <div class="ht-field">Big numbers (25, 50, 75, 100)
+      <div class="ht-seg" id="bigSeg">
+        <button type="button" data-big="0">0</button><button type="button" data-big="1" class="on">1</button><button type="button" data-big="2">2</button><button type="button" data-big="3">3</button><button type="button" data-big="4">4</button>
+      </div>
+    </div>
+    <div class="ht-field">Timer
+      <div class="ht-seg" id="timeSeg">
+        <button type="button" data-secs="30">30s</button><button type="button" data-secs="60">60s</button><button type="button" data-secs="90">90s</button><button type="button" data-secs="120" class="on">2 min</button><button type="button" data-secs="0">Off</button>
+      </div>
+    </div>
+    <div class="ht-field">Sound
+      <div class="ht-seg" id="soundSeg"><button type="button" data-sound="1" class="on">On</button><button type="button" data-sound="0">Off</button></div>
+    </div>
+    <button class="ht-btn ghost" type="button" id="fullBtn">⛶ Full screen</button>
+  </section>
+
+  <section class="ht-card board" aria-live="polite">
+    <div class="ht-target-box">
+      <div class="ht-target-label">Target</div>
+      <div class="ht-target" id="target">?</div>
+    </div>
+    <div class="ht-tiles" id="tiles"></div>
+    <div class="level-tag" id="levelTag"></div>
+    <div class="ht-rules">
+      <span id="opsRule">Use + − × ÷</span><span>Use every number</span><span>Use each number only once</span><span>No fractions or negatives</span>
+    </div>
+    <div class="ht-timer hidden" id="timer"><div class="ht-timer-bar"><i id="timerFill"></i></div><div class="ht-timer-num" id="timerNum">60</div></div>
+    <div class="status" id="status"></div>
+    <div class="solution hidden" id="solution"></div>
+    <div class="controls">
+      <button class="ht-btn lg" type="button" id="timerBtn" disabled>▶ Start timer</button>
+      <button class="ht-btn lg amber" type="button" id="solveBtn" disabled>Show a solution</button>
+      <button class="ht-btn lg ghost" type="button" id="dealBtn">↻ New numbers</button>
+    </div>
+  </section>
+
+  <details class="ht-card" id="checkCard">
+    <summary>Check a student's answer on the board</summary>
+    <p class="ht-muted" style="margin-top:0">Ask a student to read out their working, one step at a time. Click the first number, then the sign, then the second number. The board checks each step for you.</p>
+    <div id="builder"></div>
+  </details>
+
+  <div class="two hide-in-full">
+    <section class="ht-card">
+      <h2>Scoring (optional)</h2>
+      <div class="key">
+        <div><span class="ht-stars">★★★</span> Hit the target exactly</div>
+        <div><span class="ht-stars">★★<span class="off">★</span></span> Within 5 of the target</div>
+        <div><span class="ht-stars">★<span class="off">★★</span></span> Within 10 of the target</div>
+      </div>
+      <p class="ht-muted" style="margin-bottom:0">Every target can be made exactly using all the numbers and the signs for that level. If nobody gets it, the closest answer wins the round.</p>
+    </section>
+    <section class="ht-card">
+      <h2>Lesson plan</h2>
+      <p style="margin-top:0">The lesson plan explains the activity in plain dot points, with worked examples and answers to common student questions.</p>
+      <p class="ht-muted">Sweet and Mild use adding and subtracting only. Medium and Spicy use all four, with Medium easier.</p>
+      <div class="plan">
+        <a class="ht-btn" href="lesson-plan.docx" download>⬇ Lesson plan (Word)</a>
+        <a class="ht-btn ghost" href="lesson-plan.pdf" download>⬇ Lesson plan (PDF)</a>
+      </div>
+      <p style="margin:10px 0 0"><a href="extra-notes.pdf" download style="color:var(--ht-primary-dark);font-weight:600">Extra notes and printables (PDF)</a> · <a href="extra-notes.docx" download style="color:var(--ht-primary-dark);font-weight:600">Word</a>: levels, supporting pairs and EAL/D students, more examples, a quick-finisher sheet and a record sheet.</p>
+      <h2 style="margin-top:16px">Finished early?</h2>
+      <p style="margin-top:0">Print the <b>quick-finisher sheet</b> to hand to students who finish early: six harder challenges that use all four signs, with an answer page. A new set is made each time.</p>
+      <a class="ht-btn amber" href="extension.html" target="_blank">🖨 Quick-finisher sheet</a>
+    </section>
+  </div>
+
+</main>
+<button class="ht-btn ghost exit-full hidden" type="button" id="exitFull">✕ Exit full screen</button>
+
+<script src="hit-the-target.js"></script>
+<script>
+(function () {
+  "use strict";
+  var H = window.HitTarget, L = H.LEVELS;
+  var $ = function (id) { return document.getElementById(id); };
+  var params = new URLSearchParams(location.search);
+  var state = { level: L[params.get("level")] ? params.get("level") : H.DEFAULT_LEVEL, roundNo: 0, big: null, secs: 120, sound: true, round: null, timer: null, phase: "idle" };
+  state.big = L[state.level].big[2];
+
+  var builder = new H.Builder($("builder"));
+
+  function seg(id, attr, onPick) {
+    var box = $(id);
+    box.addEventListener("click", function (e) {
+      var b = e.target.closest("button"); if (!b || b.disabled) return;
+      onPick(b.getAttribute(attr)); paintSettings();
+      if (state.phase !== "running" && (attr === "data-level" || attr === "data-big")) deal();
+      else buttons();
+    });
+  }
+  function paintSettings() {
+    var lv = L[state.level];
+    document.querySelectorAll("#levelSeg button").forEach(function (b) { b.classList.toggle("on", b.dataset.level === state.level); });
+    document.querySelectorAll("#bigSeg button").forEach(function (b) {
+      var n = +b.dataset.big; b.disabled = n < lv.big[0] || n > lv.big[1]; b.classList.toggle("on", n === state.big);
+    });
+    document.querySelectorAll("#timeSeg button").forEach(function (b) { b.classList.toggle("on", +b.dataset.secs === state.secs); });
+    var tag = $("levelTag"); tag.textContent = lv.heat + " " + lv.label + ": " + lv.blurb;
+    tag.style.background = lv.wash; tag.style.color = "#0f172a"; tag.style.borderColor = lv.colour;
+    $("opsRule").textContent = "Use " + lv.ops.join(" ");
+    document.querySelectorAll("#soundSeg button").forEach(function (b) { b.classList.toggle("on", (b.dataset.sound === "1") === state.sound); });
+  }
+  seg("levelSeg", "data-level", function (v) { state.level = v; state.big = L[v].big[2]; state.secs = L[v].secs; });
+  seg("bigSeg", "data-big", function (v) { state.big = +v; });
+  seg("timeSeg", "data-secs", function (v) { state.secs = +v; });
+  seg("soundSeg", "data-sound", function (v) { state.sound = v === "1"; });
+  paintSettings();
+
+  function stopTimer() { if (state.timer) { state.timer.stop(); state.timer = null; } }
+  function buttons() {
+    var p = state.phase;
+    $("timerBtn").disabled = p !== "ready" || state.secs === 0;
+    $("solveBtn").disabled = !(p === "ready" || p === "running" || p === "ended");
+  }
+
+  // New round: the numbers and the target appear together.
+  function deal() {
+    stopTimer();
+    state.round = H.newRound(state.level, state.big);
+    var nums = state.round.numbers, box = $("tiles");
+    box.innerHTML = "";
+    nums.forEach(function (v) {
+      var t = document.createElement("div");
+      t.className = "ht-tile flip" + (v >= 25 ? " big" : ""); t.textContent = v;
+      box.appendChild(t);
+    });
+    var tg = $("target"); tg.textContent = state.round.target;
+    tg.classList.remove("flip"); void tg.offsetWidth; tg.classList.add("flip");
+    $("solution").classList.add("hidden");
+    $("timer").classList.add("hidden");
+    state.phase = "ready"; state.roundNo++;
+    $("status").innerHTML = "<b>Round " + state.roundNo + ".</b> " + (state.secs ? "Press <b>Start timer</b> when everyone has written down the numbers." : "Work it out! Press <b>Show a solution</b> when you're done.");
+    builder.load(state.round.numbers, state.round.target, state.round.ops);
+    buttons();
+  }
+
+  function startTimer() {
+    stopTimer();
+    state.phase = "running"; buttons();
+    $("timer").classList.remove("hidden", "low");
+    $("status").textContent = "Go! Get as close to the target as you can.";
+    var secs = state.secs;
+    state.timer = H.Timer(secs, function (left, frac) {
+      $("timerNum").textContent = left;
+      $("timerFill").style.width = (frac * 100) + "%";
+      $("timer").classList.toggle("low", left <= 10);
+    }, function () {
+      state.timer = null; state.phase = "ended"; buttons();
+      $("status").innerHTML = '<span class="timesup">Time\'s up!</span><br>Pens down. Who hit the target? Who got close?';
+      if (state.sound) H.chime();
+    });
+  }
+
+  function showSolution() {
+    stopTimer();
+    if (state.phase === "running") $("status").textContent = "Timer stopped.";
+    state.phase = "ended"; buttons();
+    var box = $("solution"); box.innerHTML = ""; box.classList.remove("hidden");
+    state.round.solution.forEach(function (s, i) {
+      var d = document.createElement("div");
+      d.style.animationDelay = (i * 0.5) + "s";
+      d.textContent = s.a + " " + s.op + " " + s.b + " = " + s.c;
+      box.appendChild(d);
+    });
+    $("status").innerHTML = "Here is one way. Did anyone find a different way?";
+  }
+
+  $("dealBtn").addEventListener("click", deal);
+  $("timerBtn").addEventListener("click", startTimer);
+  $("solveBtn").addEventListener("click", showSolution);
+
+  function setFull(on) {
+    document.body.classList.toggle("full", on);
+    $("exitFull").classList.toggle("hidden", !on);
+    try {
+      if (on && document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(function () {});
+      if (!on && document.fullscreenElement) document.exitFullscreen();
+    } catch (e) {}
+  }
+  $("fullBtn").addEventListener("click", function () { setFull(true); });
+  $("exitFull").addEventListener("click", function () { setFull(false); });
+  document.addEventListener("fullscreenchange", function () { if (!document.fullscreenElement) { document.body.classList.remove("full"); $("exitFull").classList.add("hidden"); } });
+
+  deal();
+})();
+</script>
+</body>
+</html>

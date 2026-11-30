@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hit the Target: Numbers Game</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="hit-the-target.css">
+<!--
+  Student version. Saves to the Maths Hub portal like every student quiz:
+    - registered in assets/js/portal/toolRegistry.js as "hit-the-target"
+    - quizSignIn.js is the last script before </body> (sign-in + "Submit my work")
+    - PlatformProgress(...) when a game starts (answered: 0) and after every round
+    - PlatformSave(...) when all 5 rounds are done
+  Marks: each round is worth 3 stars (3 exact, 2 within 5, 1 within 10).
+  5 rounds = 15 marks. Only the score is saved, never the student's working.
+-->
+<style>
+  .wrap { max-width: 760px; margin: 0 auto; padding: 22px 18px 50px; display: grid; gap: 18px; }
+  h1 { margin: 0 0 4px; font-size: 1.7rem; }
+  .levels { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin: 16px 0; }
+  .level { border: 2px solid var(--ht-line); border-radius: 14px; background: #fff; padding: 14px; text-align: left; cursor: pointer; font: inherit; color: inherit; }
+  .level b { display: block; font: 700 1.1rem "Poppins", sans-serif; }
+  .level span { font-size: .88rem; color: var(--ht-muted); }
+  .level.on { border-color: var(--ht-primary); background: #f0fdfa; box-shadow: 0 0 0 3px var(--ht-primary-light); }
+  .how { margin: 0; padding-left: 20px; display: grid; gap: 4px; }
+  .row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+  .roundbar { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; font-weight: 600; }
+  .dots { display: flex; gap: 6px; }
+  .dots i { width: 12px; height: 12px; border-radius: 50%; background: #e2e8f0; }
+  .dots i.done { background: var(--ht-primary); }
+  .dots i.now { background: var(--ht-accent); }
+  .play { display: grid; gap: 18px; text-align: center; }
+  .result { text-align: center; display: grid; gap: 10px; }
+  .result .big-stars { font-size: 2.6rem; }
+  .result h2 { margin: 0; }
+  .sol { font: 700 1.2rem "Poppins", sans-serif; display: grid; gap: 4px; justify-content: center; }
+  .final-score { font: 800 3rem "Poppins", sans-serif; }
+  #saveNote { font-weight: 600; }
+  label.check { display: inline-flex; gap: 8px; align-items: center; font-weight: 600; cursor: pointer; }
+  label.check input { width: 18px; height: 18px; accent-color: var(--ht-primary); }
+  @media (max-width: 700px) { .levels { grid-template-columns: 1fr 1fr; } .ht-tile { min-width: 60px; height: 60px; font-size: 1.6rem; } .ht-target { font-size: 3.4rem; } }
+</style>
+</head>
+<body>
+
+<header class="ht-top">
+  <a class="ht-brand" href="../../../../student-practice.html"><span class="ht-logo" aria-hidden="true"></span>Hit the Target</a>
+  <div class="ht-spacer"></div>
+  <span id="signInSlot"></span>
+</header>
+
+<main class="wrap">
+
+  <!-- Start screen -->
+  <section class="ht-card" id="startCard">
+    <h1>Hit the Target</h1>
+    <p class="ht-muted" style="margin:0">You get some numbers and a target. Use the signs for your level to make the target, or get as close as you can. 5 rounds.</p>
+    <div class="levels" id="levels">
+      <button type="button" class="level on" data-level="sweet"><b>🍬 Sweet</b><span>Add and subtract. 5 small numbers, target 21 to 40.</span></button>
+      <button type="button" class="level" data-level="mild"><b>🌱 Mild</b><span>Add and subtract. 6 numbers, target 20 to 199.</span></button>
+      <button type="button" class="level" data-level="medium"><b>🌶️ Medium</b><span>All four: + − × ÷, easier numbers. Target 30 to 200.</span></button>
+      <button type="button" class="level" data-level="spicy"><b>🔥 Spicy</b><span>All four: + − × ÷. Target 100 to 999.</span></button>
+    </div>
+    <h3 style="margin:0 0 6px">How to play</h3>
+    <ol class="how">
+      <li>Click a number, then a sign, then another number. Sweet and Mild use + and − only.</li>
+      <li>Your answer becomes a new number you can use in the next step.</li>
+      <li>You must use <b>every number</b>, and each number only once.</li>
+      <li>Answers must be whole numbers bigger than 0.</li>
+      <li>When every number is used, press <b>Lock in my answer</b>. The number you end up with is your answer.</li>
+    </ol>
+    <p style="margin:14px 0 0"><span class="ht-stars">★★★</span> exact &nbsp;·&nbsp; <span class="ht-stars">★★</span> within 5 &nbsp;·&nbsp; <span class="ht-stars">★</span> within 10</p>
+    <div class="row" style="margin-top:18px">
+      <button class="ht-btn lg" type="button" id="startBtn">Start</button>
+      <label class="check"><input type="checkbox" id="useTimer" checked> Use a timer (2 minutes a round)</label>
+    </div>
+  </section>
+
+  <!-- A round -->
+  <section class="ht-card play hidden" id="playCard">
+    <div class="roundbar">
+      <span id="roundLabel">Round 1 of 5</span><span id="levelLabel" style="font-weight:700"></span>
+      <span class="dots" id="dots"></span>
+      <span>Stars: <b id="scoreSoFar">0</b> / <span id="scoreMax">15</span></span>
+    </div>
+    <div class="ht-target-box">
+      <div class="ht-target-label">Target</div>
+      <div class="ht-target" id="target">?</div>
+    </div>
+    <div class="ht-timer hidden" id="timer"><div class="ht-timer-bar"><i id="timerFill"></i></div><div class="ht-timer-num" id="timerNum">90</div></div>
+    <div id="builder"></div>
+    <div><button class="ht-btn lg amber" type="button" id="lockBtn">Lock in my answer</button></div>
+  </section>
+
+  <!-- After a round -->
+  <section class="ht-card result hidden" id="resultCard">
+    <div class="big-stars ht-stars" id="resStars"></div>
+    <h2 id="resTitle"></h2>
+    <p class="ht-muted" id="resText" style="margin:0"></p>
+    <div id="solWrap">
+      <p style="margin:8px 0 4px;font-weight:600">One way to make <span id="solTarget"></span>:</p>
+      <div class="sol" id="sol"></div>
+    </div>
+    <div><button class="ht-btn lg" type="button" id="nextBtn">Next round →</button></div>
+  </section>
+
+  <!-- End of game -->
+  <section class="ht-card result hidden" id="doneCard">
+    <h2>Game over!</h2>
+    <div class="final-score"><span id="finalScore">0</span> / <span id="finalMax">15</span> stars</div>
+    <p class="ht-muted" id="finalText" style="margin:0"></p>
+    <p id="saveNote">Saving your result…</p>
+    <div class="row" style="justify-content:center">
+      <button class="ht-btn lg" type="button" id="againBtn">Play again</button>
+      <a class="ht-btn lg ghost" href="../../../../student-practice.html">Back to practice</a>
+    </div>
+  </section>
+
+</main>
+
+<script src="hit-the-target.js"></script>
+<script>
+(function () {
+  "use strict";
+  var H = window.HitTarget, L = H.LEVELS;
+  var TOOL = { toolId: "hit-the-target", topic: "Computation with integers" };
+  var ROUNDS = 5, PER = 3, TOTAL = ROUNDS * PER, SECS = 120;  // seconds a round when the timer is on
+  var $ = function (id) { return document.getElementById(id); };
+  var params = new URLSearchParams(location.search);
+  var game = { level: L[params.get("level")] ? params.get("level") : H.DEFAULT_LEVEL, round: 0, score: 0, results: [], current: null, timer: null };
+
+  var builder = new H.Builder($("builder"), { onChange: paintLock });
+  function paintLock(b) {
+    var btn = $("lockBtn"); if (!btn) return;
+    var ready = !!b.closest();
+    btn.textContent = ready ? "Lock in my answer" : "I'm stuck. Show me a way";
+    btn.className = "ht-btn lg " + (ready ? "amber" : "ghost");
+  }
+
+  function show(id) { ["startCard", "playCard", "resultCard", "doneCard"].forEach(function (c) { $(c).classList.toggle("hidden", c !== id); }); window.scrollTo(0, 0); }
+  function starText(n) { return "★".repeat(n) + '<span class="off">' + "★".repeat(PER - n) + "</span>"; }
+  function info() { return Object.assign({ title: "Hit the Target: " + L[game.level].label, total: TOTAL }, TOOL); }
+  function progress() {
+    if (window.PlatformProgress) PlatformProgress(Object.assign({ score: game.score, answered: game.results.length * PER }, info()));
+  }
+
+  function paintLevels() {
+    document.querySelectorAll("#levels .level").forEach(function (b) { b.classList.toggle("on", b.dataset.level === game.level); });
+  }
+  $("levels").addEventListener("click", function (e) {
+    var b = e.target.closest(".level"); if (!b) return; game.level = b.dataset.level; paintLevels();
+  });
+  paintLevels();
+
+  function stopTimer() { if (game.timer) { game.timer.stop(); game.timer = null; } }
+
+  function startGame() {
+    game.round = 0; game.score = 0; game.results = [];
+    progress(); // a new attempt: nothing answered yet
+    nextRound();
+  }
+
+  function nextRound() {
+    stopTimer();
+    game.round++;
+    game.current = H.newRound(game.level);
+    $("roundLabel").textContent = "Round " + game.round + " of " + ROUNDS;
+    $("scoreSoFar").textContent = game.score; $("scoreMax").textContent = TOTAL;
+    var dots = ""; for (var i = 1; i <= ROUNDS; i++) dots += '<i class="' + (i < game.round ? "done" : i === game.round ? "now" : "") + '"></i>';
+    $("dots").innerHTML = dots;
+    $("target").textContent = game.current.target;
+    var lv = L[game.level]; $("levelLabel").textContent = lv.heat + " " + lv.label; $("levelLabel").style.color = lv.colour;
+    builder.load(game.current.numbers, game.current.target, game.current.ops);
+    show("playCard");
+    if ($("useTimer").checked) {
+      $("timer").classList.remove("hidden", "low");
+      game.timer = H.Timer(SECS, function (left, frac) {
+        $("timerNum").textContent = left; $("timerFill").style.width = (frac * 100) + "%";
+        $("timer").classList.toggle("low", left <= 10);
+      }, function () { game.timer = null; H.chime(); lockIn(true); });
+    } else {
+      $("timer").classList.add("hidden");
+    }
+  }
+
+  function lockIn(timedOut) {
+    stopTimer();
+    builder.lock();
+    var c = builder.closest(), t = game.current.target, s = c ? H.stars(c.d) : 0;
+    game.score += s;
+    game.results.push({ target: t, made: c ? c.v : null, away: c ? c.d : null, stars: s });
+    progress(); // powers the "Submit my work" button
+
+    $("resStars").innerHTML = starText(s);
+    $("resTitle").textContent = !c ? (timedOut ? "Time's up! " : "") + "You didn't use every number this time."
+      : c.d === 0 ? "Bullseye! You made " + t + " using every number." : (timedOut ? "Time's up! " : "") + "You made " + c.v + ", " + c.d + " away from " + t + ".";
+    $("resText").textContent = !c ? "An answer only counts when all the numbers are used. Have a look at one way below." : s === 3 ? "Perfect round." : s > 0 ? "Close! " + (s === 2 ? "Within 5 earns 2 stars." : "Within 10 earns 1 star.") : "Get within 10 next time to earn a star.";
+    $("solTarget").textContent = t;
+    $("sol").innerHTML = game.current.solution.map(function (x) { return "<div>" + x.a + " " + x.op + " " + x.b + " = " + x.c + "</div>"; }).join("");
+    $("nextBtn").textContent = game.round < ROUNDS ? "Next round →" : "See my score →";
+    show("resultCard");
+  }
+
+  function finish() {
+    $("finalScore").textContent = game.score; $("finalMax").textContent = TOTAL;
+    var exact = game.results.filter(function (r) { return r.away === 0; }).length;
+    $("finalText").textContent = "You hit the target exactly in " + exact + " of " + ROUNDS + " rounds.";
+    $("saveNote").textContent = "Saving your result…";
+    show("doneCard");
+    var p = window.PlatformSave ? PlatformSave(Object.assign({ score: game.score }, info())) : Promise.resolve({ saved: false });
+    p.then(function (r) {
+      $("saveNote").textContent = r && r.saved
+        ? "Saved. Your teacher can see this result on their dashboard."
+        : "Not saved (you're playing as a guest). Tell your teacher your score.";
+    });
+  }
+
+  $("startBtn").addEventListener("click", startGame);
+  $("lockBtn").addEventListener("click", function () { lockIn(false); });
+  $("nextBtn").addEventListener("click", function () { game.round < ROUNDS ? nextRound() : finish(); });
+  $("againBtn").addEventListener("click", function () { show("startCard"); });
+})();
+</script>
+
+<!-- Student sign-in, "Submit my work" and PlatformSave(). Keep this as the last thing before </body>. -->
+<script src="../../../../assets/js/portal/quizSignIn.js"></script>
+</body>
+</html>
