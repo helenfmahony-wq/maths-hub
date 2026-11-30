@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Skunk: Class Game</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="skunk.css">
+<!--
+  Class version for the projector. The teacher rolls; students stand or sit.
+  Every roll is recorded in the log, but the page NEVER adds anything up:
+  students keep their own running totals, round scores and game total on
+  the score sheet (score-sheet.html).
+-->
+<style>
+  .stage { max-width: 1100px; margin: 0 auto; padding: 18px 20px 40px; display: flex; flex-direction: column; gap: 18px; }
+  .settings { display: flex; flex-wrap: wrap; gap: 16px 26px; align-items: flex-end; justify-content: center; }
+  .checks { display: grid; gap: 6px; }
+  .board { display: grid; gap: 20px; padding: 26px 22px; text-align: center; }
+  .controls { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
+  .rules { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  .rules h2 { margin: 0 0 8px; font-size: 1.1rem; }
+  .rules ol, .rules ul { margin: 0; padding-left: 20px; display: grid; gap: 4px; }
+  details.sk-card summary { cursor: pointer; font: 700 1.05rem "Poppins", sans-serif; }
+  details.sk-card[open] summary { margin-bottom: 14px; }
+  body.full .sk-top, body.full .hide-in-full { display: none !important; }
+  body.full .stage { max-width: none; padding-top: 10px; }
+  body.full .sk-die { width: 150px; height: 150px; }
+  body.full .sk-status .sk-big { font-size: 3rem; }
+  body.full .sk-letter { width: 72px; height: 72px; font-size: 2.2rem; }
+  body.full .sk-log td, body.full .sk-log th { height: 56px; }
+  body.full .sk-cell .v { font-size: 1.7rem; }
+  .exit-full { position: fixed; top: 10px; right: 10px; z-index: 5; }
+  @media (max-width: 760px) { .rules { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+
+<header class="sk-top">
+  <a class="sk-brand" href="../../../../teacher-tools.html">
+    <svg class="sk-logo" viewBox="0 0 100 100" aria-hidden="true"><rect x="4" y="4" width="92" height="92" rx="20" fill="#4338ca"/><circle cx="30" cy="30" r="9" fill="#fff"/><circle cx="50" cy="50" r="9" fill="#f97316"/><circle cx="70" cy="70" r="9" fill="#fff"/></svg>
+    Skunk <span class="sk-muted" style="font-weight:600;font-size:.9rem">· Class version</span></a>
+  <div class="sk-spacer"></div>
+  <a class="sk-link" href="lesson-plan.docx" download>Teacher guide (Word)</a>
+  <a class="sk-link" href="lesson-plan.pdf" download>Teacher guide (PDF)</a>
+  <a class="sk-link" href="score-sheet.html" target="_blank">Score sheet</a>
+  <a class="sk-link" href="extra-notes.pdf" download>Extra notes</a>
+  <a class="sk-link" href="quiz.html">Student version →</a>
+</header>
+
+<main class="stage">
+
+  <section class="sk-card settings hide-in-full" aria-label="Game settings">
+    <div class="sk-field">Number of dice
+      <div class="sk-seg" id="diceSeg">
+        <button type="button" data-n="1">1</button><button type="button" data-n="2" class="on">2</button><button type="button" data-n="3">3</button>
+      </div>
+    </div>
+    <div class="checks">
+      <label class="sk-check"><input type="checkbox" id="safeFirst" checked> First roll of each round can't show a 1</label>
+      <label class="sk-check"><input type="checkbox" id="fewerOnes" checked> Fewer 1s (untick for fair dice when comparing with theory)</label>
+      <label class="sk-check"><input type="checkbox" id="wipeRule" checked> Wipeout: two or more 1s clears your whole game score</label>
+    </div>
+  </section>
+
+  <section class="sk-card board" aria-live="polite">
+    <div class="sk-letters" id="letters"></div>
+    <div class="sk-dice" id="dice"></div>
+    <div class="sk-status" id="status"></div>
+    <div class="controls">
+      <button class="sk-btn lg" type="button" id="rollBtn">Roll <kbd>Space</kbd></button>
+      <button class="sk-btn lg ghost" type="button" id="endBtn" title="Use when every student is sitting down">Everyone's sitting: end round</button>
+      <button class="sk-btn lg orange hidden" type="button" id="nextBtn">Next round <kbd>N</kbd></button>
+    </div>
+    <div class="controls hide-in-full">
+      <button class="sk-btn ghost" type="button" id="newBtn">New game</button>
+      <button class="sk-btn ghost" type="button" id="fullBtn">Full screen <kbd>F</kbd></button>
+    </div>
+  </section>
+
+  <section class="sk-card">
+    <div class="sk-log-wrap"><table class="sk-log" id="log" aria-label="Every roll this game"></table></div>
+    <p class="sk-nototal">Every roll is recorded here as dice only. Nothing is added up. Keep your own running total and round score on your score sheet.</p>
+  </section>
+
+  <details class="sk-card hide-in-full">
+    <summary>Rules to read to the class</summary>
+    <div class="rules">
+      <div>
+        <h2>How a round works</h2>
+        <ol>
+          <li>Everyone stands up at the start of each round. There are 5 rounds: S, K, U, N, K.</li>
+          <li>The dice are rolled. If you are standing, add up the dice and add that to your total for this round.</li>
+          <li>After each roll, choose: <b>sit down</b> to keep your round total, or <b>stay standing</b> to risk it for more.</li>
+          <li>If a <b>1</b> shows on any dice, everyone still standing scores <b>0</b> for that round. The round is over.</li>
+          <li>Once you sit down, you stay down until the next round.</li>
+        </ol>
+      </div>
+      <div>
+        <h2>Keeping score</h2>
+        <ul>
+          <li>The screen shows every roll but <b>never adds anything up</b>. You do the adding.</li>
+          <li>Write each roll you were standing for, and your total so far, in the round's column.</li>
+          <li>When you sit down, ring your total. That is your round score.</li>
+          <li>At the end of round Y, add your five round scores. Highest game total wins.</li>
+          <li id="wipeNote"><b>Wipeout is on:</b> if two or more 1s show while you're standing, your whole game score goes back to 0.</li>
+        </ul>
+      </div>
+    </div>
+  </details>
+
+</main>
+<button class="sk-btn exit-full hidden" type="button" id="exitFull">Exit full screen</button>
+
+<script src="skunk.js"></script>
+<script>
+(function () {
+  "use strict";
+  var R = window.Skunk;
+  var $ = function (id) { return document.getElementById(id); };
+  var game = { rounds: R.newGame(), now: 0, dice: 2, rolling: false, over: false };
+
+  function setDice(n) {
+    game.dice = n;
+    document.querySelectorAll("#diceSeg button").forEach(function (b) { b.classList.toggle("on", +b.dataset.n === n); });
+    if (!game.rolling && !curRound().rolls.length) R.blankDice($("dice"), n);
+  }
+  function curRound() { return game.rounds[game.now]; }
+
+  function paintLetters() {
+    $("letters").innerHTML = game.rounds.map(function (r, i) {
+      var c = i < game.now ? "done" : i === game.now ? (r.ended ? "done" : "now") : "";
+      return '<div class="sk-letter ' + c + '">' + r.letter + "</div>";
+    }).join("");
+  }
+  function paintLog(fresh) { R.renderLog($("log"), game.rounds, game.now, { fresh: fresh }); }
+  function status(big, small, kind) {
+    var s = $("status");
+    s.className = "sk-status" + (kind ? " " + kind : "");
+    s.innerHTML = '<span class="sk-big">' + big + "</span>" + (small ? "<small>" + small + "</small>" : "");
+  }
+  function paintButtons() {
+    var r = curRound();
+    $("rollBtn").classList.toggle("hidden", r.ended);
+    $("endBtn").classList.toggle("hidden", r.ended || !r.rolls.length);
+    $("nextBtn").classList.toggle("hidden", !r.ended || game.now >= 4);
+    $("rollBtn").disabled = game.rolling;
+  }
+
+  function startRound() {
+    R.blankDice($("dice"), game.dice);
+    status("Round " + curRound().name + ": everyone stand up!", "Press Roll when the class is standing.");
+    paintLetters(); paintLog(false); paintButtons();
+  }
+
+  function rollNow() {
+    var r = curRound();
+    if (game.rolling || r.ended) return;
+    game.rolling = true; paintButtons();
+    var first = r.rolls.length === 0;
+    var x = R.roll(game.dice, first && $("safeFirst").checked, $("wipeRule").checked, $("fewerOnes").checked);
+    R.animate($("dice"), x.faces, function () {
+      game.rolling = false;
+      r.rolls.push(x);
+      if (x.wipe) {
+        r.ended = true; R.chime(true);
+        status("Wipeout! Two or more 1s.", "Anyone still standing loses their whole game score: back to 0. Round " + r.name + " is over.", "wipe");
+      } else if (x.bust) {
+        r.ended = true; R.chime(true);
+        status("A 1! Round " + r.name + " is over.", "Anyone still standing scores 0 for this round.", "bust");
+      } else {
+        R.chime(false);
+        status("Roll " + r.rolls.length + ": no 1s",
+               "Standing? Add the dice to your round total. Then sit down to keep it, or stay standing.");
+      }
+      if (r.ended) roundOverText();
+      paintLetters(); paintLog(true); paintButtons();
+    });
+  }
+
+  function roundOverText() {
+    if (game.now >= 4) {
+      game.over = true;
+      var s = $("status");
+      s.innerHTML += "<small><b>Game over.</b> Add up your five round scores to find your game total.</small>";
+    }
+  }
+
+  function endRound() {
+    var r = curRound();
+    if (game.rolling || r.ended || !r.rolls.length) return;
+    r.ended = true;
+    status("Everyone is sitting. Round " + r.name + " is over.", "Ring your round score on your score sheet.");
+    roundOverText();
+    paintLetters(); paintLog(false); paintButtons();
+  }
+
+  function nextRound() {
+    if (!curRound().ended || game.now >= 4) return;
+    game.now++; startRound();
+  }
+
+  function newGame() {
+    var btn = $("newBtn");
+    if (game.rounds.some(function (r) { return r.rolls.length; }) && !game.over && !btn.dataset.sure) {
+      btn.dataset.sure = "1"; btn.textContent = "Clear the log? Click again";
+      clearTimeout(newGame.t); newGame.t = setTimeout(function () { delete btn.dataset.sure; btn.textContent = "New game"; }, 4000);
+      return;
+    }
+    delete btn.dataset.sure; btn.textContent = "New game";
+    game.rounds = R.newGame(); game.now = 0; game.over = false; startRound();
+  }
+
+  function toggleFull(on) {
+    document.body.classList.toggle("full", on);
+    $("exitFull").classList.toggle("hidden", !on);
+    try {
+      if (on && document.documentElement.requestFullscreen) document.documentElement.requestFullscreen();
+      if (!on && document.fullscreenElement) document.exitFullscreen();
+    } catch (e) {}
+  }
+
+  $("diceSeg").addEventListener("click", function (e) { var b = e.target.closest("button"); if (b) setDice(+b.dataset.n); });
+  $("wipeRule").addEventListener("change", function () { $("wipeNote").classList.toggle("hidden", !this.checked); });
+  $("rollBtn").addEventListener("click", rollNow);
+  $("endBtn").addEventListener("click", endRound);
+  $("nextBtn").addEventListener("click", nextRound);
+  $("newBtn").addEventListener("click", newGame);
+  $("fullBtn").addEventListener("click", function () { toggleFull(true); });
+  $("exitFull").addEventListener("click", function () { toggleFull(false); });
+  document.addEventListener("fullscreenchange", function () { if (!document.fullscreenElement) { document.body.classList.remove("full"); $("exitFull").classList.add("hidden"); } });
+  document.addEventListener("keydown", function (e) {
+    if (e.target.closest("input, textarea, select") || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.key === " " || e.key === "Enter") { if (!e.target.closest("button, summary, a")) { e.preventDefault(); rollNow(); } }
+    else if (e.key === "n" || e.key === "N") nextRound();
+    else if (e.key === "f" || e.key === "F") toggleFull(!document.body.classList.contains("full"));
+  });
+
+  startRound();
+})();
+</script>
+</body>
+</html>

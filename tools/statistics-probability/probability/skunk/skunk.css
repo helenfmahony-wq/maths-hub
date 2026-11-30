@@ -1,0 +1,98 @@
+/* Skunk: shared styles for index.html (class), quiz.html (student) and score-sheet.html. */
+:root {
+  --sk-primary: #4338ca; --sk-primary-dark: #3730a3; --sk-primary-light: #e0e7ff;
+  --sk-accent: #f97316; --sk-accent-light: #ffedd5;
+  --sk-bust: #dc2626; --sk-bust-bg: #fee2e2; --sk-good: #15803d; --sk-good-bg: #dcfce7;
+  --sk-bg: #f6f6fb; --sk-surface: #fff; --sk-text: #111827; --sk-muted: #525866; --sk-line: #e1e3ee;
+  --sk-radius: 16px; --sk-shadow: 0 4px 20px rgba(17,24,39,.07);
+}
+* { box-sizing: border-box; }
+body { margin: 0; font-family: "Inter", system-ui, sans-serif; background: var(--sk-bg); color: var(--sk-text); line-height: 1.45; }
+h1, h2, h3, .sk-brand, .sk-letter, .sk-big { font-family: "Poppins", "Inter", sans-serif; }
+.hidden { display: none !important; }
+
+.sk-top { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; padding: 12px 20px; background: var(--sk-surface); border-bottom: 1px solid var(--sk-line); }
+.sk-brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 1.15rem; color: var(--sk-text); text-decoration: none; }
+.sk-logo { width: 32px; height: 32px; flex: none; }
+.sk-spacer { flex: 1; }
+.sk-top a.sk-link { color: var(--sk-primary-dark); font-weight: 600; font-size: .92rem; text-decoration: none; }
+.sk-top a.sk-link:hover { text-decoration: underline; }
+
+.sk-btn { font: 600 .95rem "Inter", system-ui, sans-serif; border: 1px solid var(--sk-primary); background: var(--sk-primary); color: #fff; border-radius: 999px; padding: 10px 18px; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: 8px; }
+.sk-btn:hover:not(:disabled) { background: var(--sk-primary-dark); }
+.sk-btn:disabled { opacity: .4; cursor: not-allowed; }
+.sk-btn.ghost { background: #fff; color: var(--sk-primary-dark); border-color: var(--sk-line); }
+.sk-btn.ghost:hover:not(:disabled) { background: #eef2ff; }
+.sk-btn.orange { background: var(--sk-accent); border-color: var(--sk-accent); color: #1c1917; }
+.sk-btn.orange:hover:not(:disabled) { background: #fb923c; }
+.sk-btn.lg { font-size: 1.1rem; padding: 14px 26px; }
+.sk-btn kbd { font: 600 .75rem "Inter", sans-serif; background: rgba(255,255,255,.22); border-radius: 6px; padding: 1px 6px; }
+.sk-btn.ghost kbd { background: var(--sk-primary-light); }
+
+.sk-card { background: var(--sk-surface); border-radius: var(--sk-radius); box-shadow: var(--sk-shadow); padding: 22px; }
+.sk-muted { color: var(--sk-muted); }
+
+/* Segmented buttons and settings */
+.sk-field { display: grid; gap: 6px; font-weight: 600; font-size: .9rem; color: var(--sk-muted); }
+.sk-seg { display: inline-flex; border: 1px solid var(--sk-line); border-radius: 999px; overflow: hidden; background: #fff; }
+.sk-seg button { font: 600 .95rem "Inter", sans-serif; border: 0; background: none; padding: 9px 16px; cursor: pointer; color: var(--sk-text); }
+.sk-seg button + button { border-left: 1px solid var(--sk-line); }
+.sk-seg button.on { background: var(--sk-primary); color: #fff; }
+label.sk-check { display: inline-flex; gap: 8px; align-items: center; font-weight: 600; cursor: pointer; color: var(--sk-text); font-size: .95rem; }
+label.sk-check input { width: 18px; height: 18px; accent-color: var(--sk-primary); }
+
+/* Round letters S K U N K */
+.sk-letters { display: flex; gap: 10px; justify-content: center; }
+.sk-letter { width: 58px; height: 58px; border-radius: 14px; display: grid; place-items: center; font-size: 1.8rem; font-weight: 800; background: #fff; border: 2px solid var(--sk-line); color: #9aa0b0; position: relative; }
+.sk-letter.done { background: var(--sk-primary-light); border-color: var(--sk-primary-light); color: var(--sk-primary-dark); }
+.sk-letter.now { background: var(--sk-primary); border-color: var(--sk-primary); color: #fff; transform: translateY(-3px); box-shadow: 0 6px 14px rgba(67,56,202,.3); }
+
+/* Dice */
+.sk-dice { display: flex; gap: 22px; justify-content: center; min-height: 120px; align-items: center; }
+.sk-die { width: 110px; height: 110px; filter: drop-shadow(0 5px 0 #c7cbe0); }
+.sk-die rect { fill: #fff; stroke: #cfd3e6; stroke-width: 3; }
+.sk-die circle { fill: #1f2937; }
+.sk-die.one rect { fill: var(--sk-bust-bg); stroke: var(--sk-bust); }
+.sk-die.one circle { fill: var(--sk-bust); }
+.sk-die.spin { animation: sk-wobble .12s linear infinite; }
+@keyframes sk-wobble { 0% { transform: rotate(-8deg); } 50% { transform: rotate(8deg); } 100% { transform: rotate(-8deg); } }
+.sk-die.land { animation: sk-land .3s ease-out; }
+@keyframes sk-land { 0% { transform: scale(1.15); } 100% { transform: scale(1); } }
+@media (prefers-reduced-motion: reduce) { .sk-die.spin, .sk-die.land { animation: none; } }
+
+.sk-status { font-size: 1.25rem; font-weight: 600; text-align: center; min-height: 3em; display: grid; place-items: center; gap: 2px; }
+.sk-status .sk-big { font-size: 2.3rem; font-weight: 800; color: var(--sk-primary-dark); line-height: 1.1; }
+.sk-status.bust .sk-big { color: var(--sk-bust); }
+.sk-status.wipe .sk-big { color: #7c2d12; }
+.sk-status small { font-size: 1rem; font-weight: 500; color: var(--sk-muted); }
+
+/* Roll log */
+.sk-log-wrap { overflow-x: auto; }
+table.sk-log { border-collapse: separate; border-spacing: 0; width: 100%; table-layout: fixed; min-width: 520px; }
+.sk-log th, .sk-log td { border-bottom: 1px solid var(--sk-line); border-right: 1px solid var(--sk-line); text-align: center; padding: 6px 4px; height: 46px; }
+.sk-log th:last-child, .sk-log td:last-child { border-right: 0; }
+.sk-log thead th { font: 800 1.35rem "Poppins", sans-serif; color: var(--sk-primary-dark); background: var(--sk-primary-light); border-bottom: 0; height: 44px; }
+.sk-log thead th:first-child { border-top-left-radius: 12px; }
+.sk-log thead th:last-child { border-top-right-radius: 12px; }
+.sk-log thead th.now { background: var(--sk-primary); color: #fff; }
+.sk-log th.rowhead, .sk-log thead th.rowhead { width: 74px; font: 600 .8rem "Inter", sans-serif; color: var(--sk-muted); background: #fafafe; }
+.sk-log thead th.rowhead { background: var(--sk-primary-light); }
+.sk-cell { display: inline-flex; align-items: center; gap: 6px; justify-content: center; }
+.sk-cell .v { font: 800 1.35rem "Poppins", sans-serif; min-width: 1.6em; }
+.sk-cell .mini { display: inline-flex; gap: 2px; }
+.sk-cell .mini { gap: 4px; }
+.sk-cell .mini .sk-die { width: 30px; height: 30px; filter: none; }
+body.full .sk-cell .mini .sk-die { width: 38px; height: 38px; }
+.sk-log td.bust { background: var(--sk-bust-bg); color: var(--sk-bust); font-weight: 700; }
+.sk-log td.wipe { background: #ffedd5; color: #7c2d12; font-weight: 700; }
+.sk-log td.sat { background: #f0fdf4; color: var(--sk-good); font-weight: 700; font-size: .85rem; }
+.sk-log td.fresh { animation: sk-flash 1s ease-out; }
+@keyframes sk-flash { 0% { background: #fef9c3; } 100% { } }
+.sk-log td.ended { background: repeating-linear-gradient(45deg, #fafafe 0 6px, #f1f2f8 6px 12px); }
+.sk-nototal { margin: 10px 0 0; font-size: .92rem; color: var(--sk-muted); text-align: center; }
+
+@media (max-width: 700px) {
+  .sk-die { width: 76px; height: 76px; }
+  .sk-letter { width: 46px; height: 46px; font-size: 1.4rem; }
+  .sk-status .sk-big { font-size: 1.8rem; }
+}

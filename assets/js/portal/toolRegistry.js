@@ -51,6 +51,14 @@ export const TOOLS = Object.freeze([
     enabled: true,
   },
   {
+    toolId: "skunk",
+    title: "Skunk",
+    topic: "Probability",
+    stage: "Stage 4",
+    path: "tools/statistics-probability/probability/skunk/quiz.html",
+    enabled: true,
+  },
+  {
     // The copy-me example in portal/quiz-template.html. Also used by demo mode.
     toolId: "times-tables",
     title: "Times Tables Check-in (sample)",

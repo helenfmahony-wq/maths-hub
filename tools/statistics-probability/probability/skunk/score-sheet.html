@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Skunk: Score Sheet</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@700;800&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  @page { size: A4 portrait; margin: 10mm; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Inter", Arial, sans-serif; color: #111827; background: #eef0f6; }
+  .bar { display: flex; gap: 12px; align-items: center; justify-content: center; padding: 14px; font-weight: 600; }
+  .bar button { font: 600 1rem "Inter", sans-serif; border: 0; border-radius: 999px; background: #4338ca; color: #fff; padding: 10px 20px; cursor: pointer; }
+  .page { width: 190mm; margin: 0 auto 16px; background: #fff; padding: 6mm; display: grid; gap: 8mm; }
+  .sheet { border: 1.5px solid #4338ca; border-radius: 4mm; padding: 4mm 5mm; height: 132mm; display: flex; flex-direction: column; gap: 3mm; }
+  .head { display: flex; align-items: baseline; gap: 8mm; }
+  .head h1 { margin: 0; font: 800 16pt "Poppins", sans-serif; color: #3730a3; letter-spacing: .04em; }
+  .head .line { flex: 1; border-bottom: 1px solid #555; height: 6mm; font-size: 9pt; color: #555; }
+  table { border-collapse: collapse; width: 100%; flex: 1; table-layout: fixed; }
+  th, td { border: 1px solid #9ca3af; text-align: center; font-size: 8pt; }
+  thead th.l { font: 800 14pt "Poppins", sans-serif; color: #3730a3; background: #e0e7ff; height: 8mm; }
+  thead tr.sub th { font-size: 7pt; color: #374151; background: #f3f4f6; height: 5mm; font-weight: 600; }
+  td.n { width: 7mm; color: #6b7280; background: #fafafa; }
+  td.tot { background: #f8f8ff; }
+  tr.rs td { height: 9mm; font-weight: 700; background: #fff7ed; }
+  .foot { display: flex; justify-content: space-between; align-items: center; font-size: 9pt; color: #374151; }
+  .game { display: flex; align-items: center; gap: 3mm; font-weight: 700; font-size: 11pt; }
+  .game span { display: inline-block; width: 28mm; height: 10mm; border: 2px solid #4338ca; border-radius: 2mm; }
+  @media print { body { background: #fff; } .bar { display: none; } .page { margin: 0; padding: 0; width: auto; } }
+</style>
+</head>
+<body>
+<div class="bar"><span>Two score sheets per A4 page. Cut along the middle.</span><button type="button" onclick="window.print()">Print</button></div>
+<div class="page" id="page"></div>
+<script>
+  var L = ["S", "K", "U", "N", "K"], ROWS = 10;
+  function sheet() {
+    var h = '<div class="sheet"><div class="head"><h1>SKUNK</h1><div class="line">Name</div><div class="line" style="flex:.5">Date</div></div><table><thead><tr><th rowspan="2" style="width:7mm"></th>';
+    L.forEach(function (x) { h += '<th class="l" colspan="2">' + x + "</th>"; });
+    h += '</tr><tr class="sub">';
+    L.forEach(function () { h += "<th>Roll</th><th>Total so far</th>"; });
+    h += "</tr></thead><tbody>";
+    for (var r = 1; r <= ROWS; r++) {
+      h += '<tr><td class="n">' + r + "</td>";
+      L.forEach(function () { h += '<td></td><td class="tot"></td>'; });
+      h += "</tr>";
+    }
+    h += '<tr class="rs"><td class="n" style="font-size:6.5pt">Round<br>score</td>';
+    L.forEach(function () { h += '<td colspan="2"></td>'; });
+    h += '</tr></tbody></table><div class="foot"><span>Rolled a 1 while standing? Your round score is 0.</span><span class="game">Game total <span></span></span></div></div>';
+    return h;
+  }
+  document.getElementById("page").innerHTML = sheet() + sheet();
+</script>
+</body>
+</html>
