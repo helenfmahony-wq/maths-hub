@@ -18,7 +18,7 @@
   // secs: suggested timer. heat/colour match the other Maths in Action quizzes.
   var LEVELS = {
     sweet:  { id: "sweet",  label: "Sweet",  heat: "🍬", colour: "#16a34a", wash: "#dcfce7", count: 5, big: [0, 0, 0], ops: ["+", "−"],
-              min: 21,  max: 40,  secs: 120, blurb: "5 small numbers. Add and subtract only. Target 21 to 40." },
+              min: 11,  max: 40,  secs: 120, blurb: "5 small numbers. Add and subtract only. Target 11 to 40." },
     mild:   { id: "mild",   label: "Mild",   heat: "🌱", colour: "#2563eb", wash: "#dbeafe", count: 6, big: [0, 2, 1], ops: ["+", "−"],
               min: 20,  max: 199, secs: 120, blurb: "6 numbers. Add and subtract only. Target 20 to 199." },
     medium: { id: "medium", label: "Medium", heat: "🌶️", colour: "#f59e0b", wash: "#fef3c7", count: 6, big: [0, 1, 1], ops: ["+", "−", "×", "÷"],
@@ -102,8 +102,41 @@
   }
 
   // Deal a round: numbers plus a target that CAN be made exactly using every card.
+  // Add-and-subtract levels (Sweet, Mild): adding every number only gives one answer (the total),
+  // so the target is always the total with ONE or TWO numbers subtracted instead of added.
+  // The solution adds the others first, then takes those numbers away.
+  function plusMinusRound(L, bigCount) {
+    for (var tries = 0; tries < 60; tries++) {
+      var nums = dealNumbers(L.id, bigCount), total = 0, n = nums.length, picks = [];
+      nums.forEach(function (x) { total += x; });
+      for (var i = 0; i < n; i++) {
+        picks.push([i]);
+        for (var j = i + 1; j < n; j++) picks.push([i, j]);
+      }
+      var ok = picks.map(function (p) {
+        var t = total; p.forEach(function (k) { t -= 2 * nums[k]; });
+        return { p: p, t: t };
+      }).filter(function (c) {
+        if (c.t < L.min || c.t > L.max) return false;
+        // Skip ones that add a number and take the same number away again (e.g. + 5 − 5).
+        var sub = c.p.map(function (k) { return nums[k]; });
+        return !nums.some(function (x, k) { return c.p.indexOf(k) < 0 && sub.indexOf(x) >= 0; });
+      });
+      if (!ok.length) continue;
+      var c = ok[Math.floor(Math.random() * ok.length)];
+      var adds = nums.filter(function (_, k) { return c.p.indexOf(k) < 0; }).sort(function (x, y) { return y - x; });
+      var subs = c.p.map(function (k) { return nums[k]; });
+      var steps = [], run = adds[0];
+      adds.slice(1).forEach(function (x) { steps.push({ a: run, op: "+", b: x, c: run + x }); run += x; });
+      subs.forEach(function (x) { steps.push({ a: run, op: "−", b: x, c: run - x }); run -= x; });
+      return { level: L.id, ops: L.ops, numbers: nums, target: c.t, solution: steps };
+    }
+    return null;
+  }
+
   function newRound(level, bigCount) {
     var L = LEVELS[level] || LEVELS[DEFAULT_LEVEL];
+    if (L.ops.join("") === "+−") { var r = plusMinusRound(L, bigCount); if (r) return r; }
     for (var tries = 0; tries < 30; tries++) {
       var nums = dealNumbers(L.id, bigCount), maps = solveAll(nums, L.ops), full = maps[maps.length - 1], ok = [];
       for (var t = L.min; t <= L.max; t++) if (full.has(t)) ok.push(t);
@@ -112,7 +145,7 @@
         return { level: L.id, ops: L.ops, numbers: nums, target: target, solution: stepsOf(full.get(target)) };
       }
     }
-    return { level: L.id, ops: ["+", "−"], numbers: [7, 6, 5, 3, 2], target: 23, solution: [{ a: 7, op: "+", b: 6, c: 13 }, { a: 13, op: "+", b: 5, c: 18 }, { a: 18, op: "+", b: 3, c: 21 }, { a: 21, op: "+", b: 2, c: 23 }] };
+    return { level: L.id, ops: ["+", "−"], numbers: [9, 8, 7, 3, 2], target: 25, solution: [{ a: 9, op: "+", b: 8, c: 17 }, { a: 17, op: "+", b: 7, c: 24 }, { a: 24, op: "+", b: 3, c: 27 }, { a: 27, op: "−", b: 2, c: 25 }] };
   }
 
   /* ---------- Quick-finisher challenges ----------
@@ -148,9 +181,12 @@
     if (!m.has(k)) m.set(k, { v: v, s: sm, l: l, op: op, r: r });
   }
   // A challenge: 1 big number + 5 small, target 100 to 400, solvable using every number and all four signs.
-  function newChallenge() {
+  // bigCount: how many big numbers (0 to 3, default 1). The numbers come out
+  // in a mixed order, so the big ones aren't always at the front.
+  function newChallenge(bigCount) {
+    var b = bigCount == null ? 1 : Math.max(0, Math.min(3, bigCount));
     for (var tries = 0; tries < 40; tries++) {
-      var nums = shuffle(BIG).slice(0, 1).concat(shuffle(SMALL).slice(0, 5));
+      var nums = shuffle(shuffle(BIG).slice(0, b).concat(shuffle(SMALL).slice(0, 6 - b)));
       var full = solveAllSigns(nums), ok = [];
       for (var t = 100; t <= 400; t++) if (full.has(t * 16 + 15)) ok.push(t);
       if (ok.length) {
