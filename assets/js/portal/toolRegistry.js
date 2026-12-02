@@ -35,6 +35,14 @@ export const TOOLS = Object.freeze([
     enabled: true,
   },
   {
+    toolId: "crack-the-equation",
+    title: "Crack the Equation",
+    topic: "Computation with integers",
+    stage: "Stage 4",
+    path: "tools/number-algebra/computation-with-integers/crack-the-equation/quiz.html",
+    enabled: true,
+  },
+  {
     toolId: "class-data-grapher",
     title: "Class Data Grapher",
     topic: "Data classification, visualisation and analysis",

@@ -101,6 +101,7 @@ When Stage 6 tools are added, give them a top-level `tools/stage-6/<course>/<top
 
 | Tool | Path | Stage |
 |---|---|---|
+| Crack the Equation (class demonstration index.html + student quiz.html + lesson plan, guess-grid worksheet and extra notes, saves to portal) | tools/number-algebra/computation-with-integers/crack-the-equation/ | 4 |
 | Hit the Target (class index.html + student quiz.html + quick-finisher extension.html + teacher guide and extra notes, saves to portal) | tools/number-algebra/computation-with-integers/hit-the-target/ | 4 |
 | Equation Models | tools/number-algebra/equations/equation-models/ | 4 |
 | Rise & Run (+ quiz.html) | tools/number-algebra/linear-relationships/rise-and-run/ | 5 |

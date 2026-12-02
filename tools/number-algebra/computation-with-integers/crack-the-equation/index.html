@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Crack the Equation: Class Demonstration</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="crack-the-equation.css">
+<style>
+  .stage { max-width: 1200px; margin: 0 auto; padding: 18px 20px 40px; display: flex; flex-direction: column; gap: 18px; }
+  .settings { display: flex; flex-wrap: wrap; gap: 16px 24px; align-items: flex-end; justify-content: center; }
+  .opts { display: flex; flex-wrap: wrap; gap: 6px 16px; }
+  .main { display: grid; gap: 16px; justify-items: center; padding: 24px 18px; }
+  .level-tag { border: 2px solid; border-radius: 999px; padding: 6px 16px; font-weight: 700; }
+  .rules { display: flex; flex-wrap: wrap; gap: 6px 18px; justify-content: center; font-size: .95rem; color: var(--ce-muted); }
+  .rules span::before { content: "✓ "; color: var(--ce-primary); font-weight: 800; }
+  .controls { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
+  .banner { text-align: center; display: grid; gap: 8px; justify-items: center; }
+  .banner h2 { margin: 0; font-size: 1.6rem; }
+  .why { width: 100%; max-width: 720px; border: 1px solid var(--ce-line); border-radius: 14px; padding: 14px 18px; background: #fafbff; }
+  .why h3 { margin: 0 0 8px; font-size: 1.05rem; }
+  .why ol { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; }
+  .why li { display: flex; gap: 10px; align-items: center; }
+  .why li .ce-mini .ce-tile { width: 32px; height: 32px; font-size: 1rem; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  .two h2 { margin: 0 0 6px; font-size: 1.1rem; }
+  .two ul { margin: 0; padding-left: 20px; display: grid; gap: 4px; }
+  .plan { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 10px; }
+  dialog { border: 0; border-radius: 16px; box-shadow: 0 20px 50px rgba(0,0,0,.2); padding: 24px; max-width: 460px; width: 92%; }
+  dialog::backdrop { background: rgba(15,23,42,.55); }
+  dialog h2 { margin: 0 0 6px; }
+  dialog input[type=password], dialog input[type=text] { width: 100%; height: 50px; font: 700 1.4rem "Poppins", sans-serif; letter-spacing: .12em; border: 2px solid var(--ce-line); border-radius: 10px; padding: 0 12px; }
+  dialog input:focus { outline: none; border-color: var(--ce-primary); }
+  .dlg-msg { min-height: 1.4em; font-weight: 600; color: var(--ce-warn); margin: 8px 0; }
+  body.full .ce-top, body.full .hide-in-full { display: none !important; }
+  body.full .stage { max-width: none; padding-top: 8px; }
+  .play-area { display: grid; gap: 14px; justify-items: center; width: 100%; --tile: 54px; }
+  .side { display: grid; gap: 14px; justify-items: center; width: 100%; }
+  /* Wide screens and projectors: board on the left; keypad, marking and buttons on the right */
+  @media (min-width: 1000px) {
+    .play-area { grid-template-columns: auto minmax(320px, 560px); column-gap: 36px; align-items: start; justify-content: center; --tile: min(62px, calc((100vh - 280px) / 6.6)); }
+    body.full .play-area { --tile: min(84px, calc((100vh - 190px) / 6.6)); }
+    .why { padding: 10px 14px; }
+    .side .ce-keyrow { gap: 5px; flex-wrap: nowrap; }
+    .side .ce-key:not(.wide) { min-width: 40px; padding: 0; }
+    .why ol { gap: 3px; }
+    .why li .ce-mini .ce-tile { width: 26px; height: 26px; font-size: .85rem; }
+  }
+  .exit-full { position: fixed; top: 10px; right: 10px; z-index: 5; }
+  @media (max-width: 760px) { .two { grid-template-columns: 1fr; } .play-area { --tile: 40px; } }
+</style>
+</head>
+<body>
+
+<header class="ce-top">
+  <a class="ce-brand" href="../../../../teacher-tools.html"><span class="ce-logo" aria-hidden="true"><i></i><i></i><i></i></span>Crack the Equation <span class="ce-muted" style="font-weight:600;font-size:.9rem">· Class demonstration</span></a>
+  <div class="ce-spacer"></div>
+  <a class="ce-link" href="lesson-plan.pdf" download>Lesson plan (PDF)</a>
+  <a class="ce-link" href="worksheet.pdf" download>Guess-grid worksheet</a>
+  <a class="ce-link" href="quiz.html">Student version →</a>
+</header>
+
+<main class="stage">
+
+  <section class="ce-card settings hide-in-full" aria-label="Game settings">
+    <div class="ce-field">Level
+      <div class="ce-seg" id="levelSeg">
+        <button type="button" data-level="sweet" class="on">🍬 Sweet</button>
+        <button type="button" data-level="mild">🌱 Mild</button>
+        <button type="button" data-level="medium">🌶️ Medium</button>
+        <button type="button" data-level="spicy">🔥 Spicy</button>
+      </div>
+    </div>
+    <div class="ce-field">Options
+      <div class="opts">
+        <label class="ce-check"><input type="checkbox" id="optExplain" checked> Show working for untrue guesses</label>
+        <label class="ce-check"><input type="checkbox" id="optHard"> Hard mode</label>
+        <label class="ce-check"><input type="checkbox" id="optSym"> Symbols on tiles (✓ ○ ✗)</label>
+        <label class="ce-check"><input type="checkbox" id="optCb"> Colour-blind colours</label>
+      </div>
+    </div>
+    <button class="ce-btn ghost" type="button" id="fullBtn">⛶ Full screen</button>
+  </section>
+
+  <section class="ce-card main">
+    <div class="level-tag" id="levelTag"></div>
+    <div class="rules"><span>Every guess must be true</span><span>One = with just a number after it</span><span>× and ÷ before + and −</span><span>Six guesses</span></div>
+    <div class="ce-key-legend">
+      <span><span class="ce-mini small"><span class="ce-tile mG">7</span></span> right place</span>
+      <span><span class="ce-mini small"><span class="ce-tile mY">7</span></span> in it, wrong place</span>
+      <span><span class="ce-mini small"><span class="ce-tile mX">7</span></span> not in it</span>
+    </div>
+    <div class="play-area">
+      <div id="board"></div>
+      <div class="side">
+        <div id="keys"></div>
+        <div class="banner hidden" id="banner"></div>
+        <div class="controls">
+          <button class="ce-btn ghost" type="button" id="whyBtn" disabled>Why these colours?</button>
+          <button class="ce-btn amber" type="button" id="revealBtn">Show the answer</button>
+          <button class="ce-btn" type="button" id="newBtn">↻ New equation</button>
+          <button class="ce-btn ghost" type="button" id="ownBtn">✎ Type my own secret</button>
+        </div>
+        <div class="why hidden" id="why"></div>
+      </div>
+    </div>
+    <p class="ce-muted" id="sourceNote" style="margin:0;font-size:.9rem"></p>
+  </section>
+
+  <div class="two hide-in-full">
+    <section class="ce-card">
+      <h2>Demonstrating to the class</h2>
+      <ul>
+        <li>Choose <b>Sweet</b> for the first game. Sweet and Mild use adding and subtracting only.</li>
+        <li>Ask the class for a guess. Type it in (or let a student press the keys) and press <b>Enter</b>.</li>
+        <li>Before you press Enter, ask: "Is this guess true?" If it isn't, the board says so and shows the working. It doesn't cost a guess.</li>
+        <li>After each guess, press <b>Why these colours?</b> to talk through the marking. This is exactly what the setter does with coloured pens in the paired game.</li>
+        <li>Press <b>Type my own secret</b> to use an equation you choose. Type it while the projector is frozen or the screen is hidden.</li>
+      </ul>
+    </section>
+    <section class="ce-card">
+      <h2>Lesson plan and worksheet</h2>
+      <p style="margin-top:0">Demonstrate here, then students play in pairs on paper: one writes a secret equation and colours each guess, the other cracks it.</p>
+      <div class="plan">
+        <a class="ce-btn" href="lesson-plan.pdf" download>⬇ Lesson plan (PDF)</a>
+        <a class="ce-btn ghost" href="lesson-plan.docx" download>Word</a>
+      </div>
+      <div class="plan">
+        <a class="ce-btn amber" href="worksheet.pdf" download>🖨 Guess-grid worksheet (PDF)</a>
+        <a class="ce-btn ghost" href="worksheet.docx" download>Word</a>
+      </div>
+      <p style="margin:10px 0 0"><a href="extra-notes.pdf" download style="color:var(--ce-primary-dark);font-weight:600">Extra notes (PDF)</a> · <a href="extra-notes.docx" download style="color:var(--ce-primary-dark);font-weight:600">Word</a>: how to mark repeated digits, equation ideas for each level, discussion questions and marking cards.</p>
+    </section>
+  </div>
+
+</main>
+<button class="ce-btn ghost exit-full hidden" type="button" id="exitFull">✕ Exit full screen</button>
+
+<dialog id="ownDlg">
+  <h2>Type your secret equation</h2>
+  <p class="ce-muted" style="margin-top:0">It must be true and fit the level: <b id="dlgLevel"></b>. You can type * for ×, / for ÷ and - for −.</p>
+  <input type="password" id="ownInput" autocomplete="off" spellcheck="false" aria-label="Secret equation">
+  <label class="ce-check" style="margin-top:8px"><input type="checkbox" id="ownShow"> Show what I typed</label>
+  <div class="dlg-msg" id="dlgMsg"></div>
+  <div style="display:flex;gap:10px;justify-content:flex-end">
+    <button class="ce-btn ghost" type="button" id="ownCancel">Cancel</button>
+    <button class="ce-btn" type="button" id="ownGo">Use this secret</button>
+  </div>
+</dialog>
+
+<script src="crack-the-equation.js"></script>
+<script>
+(function () {
+  "use strict";
+  var C = window.CrackEq, L = C.LEVELS;
+  var $ = function (id) { return document.getElementById(id); };
+  var params = new URLSearchParams(location.search);
+  var level = L[params.get("level")] ? params.get("level") : C.DEFAULT_LEVEL;
+  var own = false, whyOpen = false;
+
+  var board = new C.Board($("board"), {
+    explain: true, sideEl: $("keys"),
+    onGuess: function () { $("whyBtn").disabled = false; if (whyOpen) paintWhy(); },
+    onEnd: function (info) { showEnd(info); }
+  });
+
+  function paintLevel() {
+    var lv = L[level];
+    document.querySelectorAll("#levelSeg button").forEach(function (b) { b.classList.toggle("on", b.dataset.level === level); });
+    var tag = $("levelTag"); tag.textContent = lv.heat + " " + lv.label + ": " + lv.blurb;
+    tag.style.background = lv.wash; tag.style.borderColor = lv.colour;
+  }
+  function newGame(secret) {
+    own = !!secret;
+    board.opts.explain = $("optExplain").checked; board.opts.hard = $("optHard").checked;
+    board.start(level, secret);
+    $("banner").classList.add("hidden"); $("why").classList.add("hidden"); whyOpen = false;
+    $("whyBtn").disabled = true; $("whyBtn").textContent = "Why these colours?";
+    $("revealBtn").disabled = false;
+    $("sourceNote").textContent = own ? "Using your own secret equation." : "A new secret equation has been chosen. Ask the class for a first guess.";
+    paintLevel();
+  }
+  function showEnd(info) {
+    var b = $("banner"), n = info.n;
+    if (info.won) b.innerHTML = "<h2>Cracked in " + n + " guess" + (n === 1 ? "" : "es") + "! 🎉</h2>";
+    else b.innerHTML = "<h2>" + (info.gaveUp ? "The answer was:" : "Out of guesses! The equation was:") + "</h2>" + C.tilesHTML(info.secret);
+    b.classList.remove("hidden");
+    $("revealBtn").disabled = true;
+  }
+  function paintWhy() {
+    var e = board.lastExplain(); if (!e) return;
+    var h = "<h3>Why these colours? Guess " + board.rows.length + ": " + C.tilesHTML(e.guess, board.rows[board.rows.length - 1].marks, true) + "</h3><ol>";
+    e.reasons.forEach(function (r, i) {
+      h += "<li>" + C.tilesHTML(r.c, [r.m], true) + "<span><b>Box " + (i + 1) + ":</b> " + r.text + "</span></li>";
+    });
+    h += '</ol><p class="ce-muted" style="margin:8px 0 0;font-size:.9rem">Greens are marked first, then yellows from left to right. A symbol is only coloured as many times as it is in the secret equation.</p>';
+    $("why").innerHTML = h; $("why").classList.remove("hidden");
+  }
+
+  $("levelSeg").addEventListener("click", function (e) {
+    var b = e.target.closest("button"); if (!b) return;
+    level = b.dataset.level; newGame();
+  });
+  $("optExplain").addEventListener("change", function () { board.opts.explain = this.checked; });
+  $("optHard").addEventListener("change", function () { board.opts.hard = this.checked; });
+  $("optSym").addEventListener("change", function () { document.body.classList.toggle("sym", this.checked); });
+  $("optCb").addEventListener("change", function () { document.body.classList.toggle("cb", this.checked); });
+  $("newBtn").addEventListener("click", function () { newGame(); });
+  $("revealBtn").addEventListener("click", function () { board.giveUp(); });
+  $("whyBtn").addEventListener("click", function () {
+    whyOpen = !whyOpen;
+    if (whyOpen) paintWhy(); else $("why").classList.add("hidden");
+    this.textContent = whyOpen ? "Hide the marking" : "Why these colours?";
+  });
+
+  // Teacher's own secret
+  var dlg = $("ownDlg");
+  function norm(s) { return s.replace(/\s+/g, "").replace(/\*/g, "×").replace(/[xX]/g, "×").replace(/\//g, "÷").replace(/-/g, "−"); }
+  $("ownBtn").addEventListener("click", function () {
+    $("dlgLevel").textContent = L[level].heat + " " + L[level].label + ", " + L[level].blurb;
+    $("ownInput").value = ""; $("dlgMsg").textContent = ""; board.paused = true;
+    dlg.showModal(); $("ownInput").focus();
+  });
+  $("ownShow").addEventListener("change", function () { $("ownInput").type = this.checked ? "text" : "password"; });
+  function closeDlg() { dlg.close(); board.paused = false; }
+  $("ownCancel").addEventListener("click", closeDlg);
+  dlg.addEventListener("close", function () { board.paused = false; });
+  function useOwn() {
+    var s = norm($("ownInput").value), c = C.check(s, level);
+    if (!c.ok) { $("dlgMsg").textContent = c.reason; return; }
+    closeDlg(); newGame(s);
+  }
+  $("ownGo").addEventListener("click", useOwn);
+  $("ownInput").addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); useOwn(); } });
+
+  // Full screen
+  function setFull(on) {
+    document.body.classList.toggle("full", on); $("exitFull").classList.toggle("hidden", !on);
+    try { if (on && document.documentElement.requestFullscreen) document.documentElement.requestFullscreen(); else if (!on && document.fullscreenElement) document.exitFullscreen(); } catch (e) {}
+  }
+  $("fullBtn").addEventListener("click", function () { setFull(true); });
+  $("exitFull").addEventListener("click", function () { setFull(false); });
+  document.addEventListener("fullscreenchange", function () { if (!document.fullscreenElement) { document.body.classList.remove("full"); $("exitFull").classList.add("hidden"); } });
+
+  newGame();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Crack the Equation</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="crack-the-equation.css">
+<!--
+  Student version. Saves to the portal like every student quiz:
+    - registered in assets/js/portal/toolRegistry.js as "crack-the-equation"
+    - quizSignIn.js is the last script before </body> (sign-in + "Submit my work")
+    - PlatformProgress(...) when a game starts (answered: 0) and after every equation
+    - PlatformSave(...) when all 5 equations are done
+  Marks: each equation is worth 3 stars (3 = cracked in 1 to 3 guesses, 2 = in 4 or 5, 1 = in 6).
+  5 equations = 15 marks. Only the score is saved, never the student's guesses.
+-->
+<style>
+  .wrap { max-width: 760px; margin: 0 auto; padding: 22px 16px 50px; display: grid; gap: 18px; }
+  h1 { margin: 0 0 4px; font-size: 1.7rem; }
+  .levels { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin: 16px 0; }
+  .level { border: 2px solid var(--ce-line); border-radius: 14px; background: #fff; padding: 14px; text-align: left; cursor: pointer; font: inherit; color: inherit; }
+  .level b { display: block; font: 700 1.1rem "Poppins", sans-serif; }
+  .level span { font-size: .88rem; color: var(--ce-muted); }
+  .level.on { border-color: var(--ce-primary); background: #eef0fb; box-shadow: 0 0 0 3px var(--ce-primary-light); }
+  .how { margin: 0; padding-left: 20px; display: grid; gap: 6px; }
+  .row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+  .roundbar { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; font-weight: 600; }
+  .dots { display: flex; gap: 6px; }
+  .dots i { width: 12px; height: 12px; border-radius: 50%; background: #e2e8f0; }
+  .dots i.done { background: var(--ce-primary); }
+  .dots i.now { background: #f59e0b; }
+  .play { display: grid; gap: 14px; justify-items: center; }
+  .stars { color: #f59e0b; letter-spacing: .1em; }
+  .stars .off { color: #cbd5e1; }
+  .after { text-align: center; display: grid; gap: 10px; justify-items: center; }
+  .after h2 { margin: 0; }
+  .big-stars { font-size: 2.4rem; }
+  .final-score { font: 800 3rem "Poppins", sans-serif; }
+  #saveNote { font-weight: 600; }
+  @media (max-width: 700px) { .levels { grid-template-columns: 1fr 1fr; } }
+</style>
+</head>
+<body>
+
+<header class="ce-top">
+  <a class="ce-brand" href="../../../../student-practice.html"><span class="ce-logo" aria-hidden="true"><i></i><i></i><i></i></span>Crack the Equation</a>
+  <div class="ce-spacer"></div>
+  <span id="signInSlot"></span>
+</header>
+
+<main class="wrap">
+
+  <!-- Start screen -->
+  <section class="ce-card" id="startCard">
+    <h1>Crack the Equation</h1>
+    <p class="ce-muted" style="margin:0">A secret equation is hiding in the boxes. You have six guesses to crack it. 5 equations.</p>
+    <div class="levels" id="levels">
+      <button type="button" class="level on" data-level="sweet"><b>🍬 Sweet</b><span>6 boxes. Add and subtract only.</span></button>
+      <button type="button" class="level" data-level="mild"><b>🌱 Mild</b><span>7 boxes. Add and subtract only.</span></button>
+      <button type="button" class="level" data-level="medium"><b>🌶️ Medium</b><span>8 boxes. + − × ÷</span></button>
+      <button type="button" class="level" data-level="spicy"><b>🔥 Spicy</b><span>8 boxes. Two signs, and the order matters.</span></button>
+    </div>
+    <h3 style="margin:0 0 6px">How to play</h3>
+    <ol class="how">
+      <li>Type a guess, one symbol in each box, and press <b>Enter</b>. Click a box to go back to it.</li>
+      <li>Every guess must be a <b>true equation</b>, with just a number after the =. Do × and ÷ before + and −.</li>
+      <li>The boxes change colour:
+        <div class="ce-key-legend" style="justify-content:flex-start;margin-top:6px">
+          <span><span class="ce-mini small"><span class="ce-tile mG">7</span></span> right symbol, right place</span>
+          <span><span class="ce-mini small"><span class="ce-tile mY">7</span></span> in the equation, wrong place</span>
+          <span><span class="ce-mini small"><span class="ce-tile mX">7</span></span> not in the equation</span>
+        </div>
+      </li>
+      <li>Use the colours to make your next guess.</li>
+    </ol>
+    <p style="margin:14px 0 0"><span class="stars">★★★</span> cracked in 1 to 3 guesses &nbsp;·&nbsp; <span class="stars">★★</span> in 4 or 5 &nbsp;·&nbsp; <span class="stars">★</span> in 6</p>
+    <div class="row" style="margin-top:18px">
+      <button class="ce-btn lg" type="button" id="startBtn">Start</button>
+      <label class="ce-check"><input type="checkbox" id="optSym"> Symbols on tiles (✓ ○ ✗)</label>
+      <label class="ce-check"><input type="checkbox" id="optCb"> Colour-blind colours</label>
+    </div>
+  </section>
+
+  <!-- Playing -->
+  <section class="ce-card play hidden" id="playCard">
+    <div class="roundbar" style="width:100%">
+      <span id="roundLabel">Equation 1 of 5</span><span id="levelLabel" style="font-weight:700"></span>
+      <span class="dots" id="dots"></span>
+      <span>Stars: <b id="scoreSoFar">0</b> / 15</span>
+    </div>
+    <div id="board"></div>
+    <div class="after hidden" id="after">
+      <div class="big-stars stars" id="resStars"></div>
+      <h2 id="resTitle"></h2>
+      <div id="resAnswer"></div>
+      <button class="ce-btn lg" type="button" id="nextBtn">Next equation →</button>
+    </div>
+    <button class="ce-btn ghost" type="button" id="giveUpBtn">I'm stuck. Show me the answer</button>
+  </section>
+
+  <!-- End of game -->
+  <section class="ce-card after hidden" id="doneCard">
+    <h2>All done!</h2>
+    <div class="final-score"><span id="finalScore">0</span> / 15 stars</div>
+    <p class="ce-muted" id="finalText" style="margin:0"></p>
+    <p id="saveNote">Saving your result…</p>
+    <div class="row" style="justify-content:center">
+      <button class="ce-btn lg" type="button" id="againBtn">Play again</button>
+      <a class="ce-btn lg ghost" href="../../../../student-practice.html">Back to practice</a>
+    </div>
+  </section>
+
+</main>
+
+<script src="crack-the-equation.js"></script>
+<script>
+(function () {
+  "use strict";
+  var C = window.CrackEq, L = C.LEVELS;
+  var TOOL = { toolId: "crack-the-equation", topic: "Computation with integers" };
+  var ROUNDS = 5, PER = 3, TOTAL = ROUNDS * PER;
+  var $ = function (id) { return document.getElementById(id); };
+  var params = new URLSearchParams(location.search);
+  var game = { level: L[params.get("level")] ? params.get("level") : C.DEFAULT_LEVEL, round: 0, score: 0, results: [], used: {} };
+
+  var board = new C.Board($("board"), { explain: true, onEnd: endRound });
+
+  function show(id) { ["startCard", "playCard", "doneCard"].forEach(function (c) { $(c).classList.toggle("hidden", c !== id); }); window.scrollTo(0, 0); }
+  function starsFor(n, won) { return !won ? 0 : n <= 3 ? 3 : n <= 5 ? 2 : 1; }
+  function starText(n) { return "★".repeat(n) + '<span class="off">' + "★".repeat(PER - n) + "</span>"; }
+  function info() { return Object.assign({ title: "Crack the Equation: " + L[game.level].label, total: TOTAL }, TOOL); }
+  function progress() {
+    if (window.PlatformProgress) PlatformProgress(Object.assign({ score: game.score, answered: game.results.length * PER }, info()));
+  }
+
+  function paintLevels() { document.querySelectorAll("#levels .level").forEach(function (b) { b.classList.toggle("on", b.dataset.level === game.level); }); }
+  $("levels").addEventListener("click", function (e) { var b = e.target.closest(".level"); if (!b) return; game.level = b.dataset.level; paintLevels(); });
+  paintLevels();
+  $("optSym").addEventListener("change", function () { document.body.classList.toggle("sym", this.checked); });
+  $("optCb").addEventListener("change", function () { document.body.classList.toggle("cb", this.checked); });
+
+  function startGame() {
+    game.round = 0; game.score = 0; game.results = []; game.used = {};
+    progress(); // a new attempt: nothing answered yet
+    nextRound();
+  }
+  function nextRound() {
+    game.round++;
+    var secret, tries = 0;
+    do { secret = C.generate(game.level); } while (game.used[secret] && ++tries < 50);
+    game.used[secret] = true;
+    $("roundLabel").textContent = "Equation " + game.round + " of " + ROUNDS;
+    $("scoreSoFar").textContent = game.score;
+    var dots = ""; for (var i = 1; i <= ROUNDS; i++) dots += '<i class="' + (i < game.round ? "done" : i === game.round ? "now" : "") + '"></i>';
+    $("dots").innerHTML = dots;
+    var lv = L[game.level]; $("levelLabel").textContent = lv.heat + " " + lv.label; $("levelLabel").style.color = lv.colour;
+    $("after").classList.add("hidden"); $("giveUpBtn").classList.remove("hidden");
+    show("playCard");
+    board.start(game.level, secret);
+  }
+  function endRound(r) {
+    var s = starsFor(r.n, r.won);
+    game.score += s;
+    game.results.push({ won: r.won, guesses: r.n, stars: s });
+    progress(); // powers the "Submit my work" button
+    $("scoreSoFar").textContent = game.score;
+    $("resStars").innerHTML = starText(s);
+    $("resTitle").textContent = r.won ? "Cracked in " + r.n + " guess" + (r.n === 1 ? "" : "es") + "!" : r.gaveUp ? "Here's the answer." : "Out of guesses. The equation was:";
+    $("resAnswer").innerHTML = r.won ? "" : C.tilesHTML(r.secret);
+    $("nextBtn").textContent = game.round < ROUNDS ? "Next equation →" : "See my score →";
+    $("giveUpBtn").classList.add("hidden");
+    $("after").classList.remove("hidden");
+    $("nextBtn").focus();
+  }
+  function finish() {
+    $("finalScore").textContent = game.score;
+    var cracked = game.results.filter(function (r) { return r.won; }).length;
+    $("finalText").textContent = "You cracked " + cracked + " of " + ROUNDS + " equations.";
+    $("saveNote").textContent = "Saving your result…";
+    show("doneCard");
+    var p = window.PlatformSave ? PlatformSave(Object.assign({ score: game.score }, info())) : Promise.resolve({ saved: false });
+    p.then(function (res) {
+      $("saveNote").textContent = res && res.saved
+        ? "Saved. Your teacher can see this result on their dashboard."
+        : "Not saved (you're playing as a guest). Tell your teacher your score.";
+    });
+  }
+
+  $("startBtn").addEventListener("click", startGame);
+  $("giveUpBtn").addEventListener("click", function () { board.giveUp(); });
+  $("nextBtn").addEventListener("click", function () { game.round < ROUNDS ? nextRound() : finish(); });
+  $("againBtn").addEventListener("click", function () { show("startCard"); });
+})();
+</script>
+
+<!-- Student sign-in, "Submit my work" and PlatformSave(). Keep this as the last thing before </body>. -->
+<script src="../../../../assets/js/portal/quizSignIn.js"></script>
+</body>
+</html>
