@@ -1,0 +1,136 @@
+/* Zonk: styles for index.html (student vs computer). Same look as the Skunk pages. */
+:root {
+  --zk-primary: #4338ca; --zk-primary-dark: #3730a3; --zk-primary-light: #e0e7ff;
+  --zk-accent: #f97316; --zk-accent-light: #ffedd5;
+  --zk-bust: #dc2626; --zk-bust-bg: #fee2e2; --zk-good: #15803d; --zk-good-bg: #dcfce7;
+  --zk-cpu: #0e7490; --zk-cpu-light: #cffafe;
+  --zk-bg: #f6f6fb; --zk-surface: #fff; --zk-text: #111827; --zk-muted: #525866; --zk-line: #e1e3ee;
+  --zk-radius: 16px; --zk-shadow: 0 4px 20px rgba(17,24,39,.07);
+}
+* { box-sizing: border-box; }
+body { margin: 0; font-family: "Inter", system-ui, sans-serif; background: var(--zk-bg); color: var(--zk-text); line-height: 1.45; }
+h1, h2, h3, .zk-brand, .zk-num { font-family: "Poppins", "Inter", sans-serif; }
+.hidden { display: none !important; }
+
+.zk-top { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; padding: 12px 20px; background: var(--zk-surface); border-bottom: 1px solid var(--zk-line); }
+.zk-brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 1.15rem; color: var(--zk-text); text-decoration: none; }
+.zk-logo { width: 32px; height: 32px; flex: none; }
+.zk-spacer { flex: 1; }
+.zk-top a.zk-link { color: var(--zk-primary-dark); font-weight: 600; font-size: .92rem; text-decoration: none; }
+.zk-top a.zk-link:hover { text-decoration: underline; }
+
+.wrap { max-width: 900px; margin: 0 auto; padding: 22px 18px 50px; display: grid; gap: 18px; }
+.zk-card { background: var(--zk-surface); border-radius: var(--zk-radius); box-shadow: var(--zk-shadow); padding: 22px; }
+.zk-muted { color: var(--zk-muted); }
+.row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+.center { justify-content: center; }
+.how { margin: 0; padding-left: 20px; display: grid; gap: 4px; }
+
+.zk-btn { font: 600 .95rem "Inter", system-ui, sans-serif; border: 1px solid var(--zk-primary); background: var(--zk-primary); color: #fff; border-radius: 999px; padding: 10px 18px; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: 8px; }
+.zk-btn:hover:not(:disabled) { background: var(--zk-primary-dark); }
+.zk-btn:disabled { opacity: .4; cursor: not-allowed; }
+.zk-btn.ghost { background: #fff; color: var(--zk-primary-dark); border-color: var(--zk-line); }
+.zk-btn.ghost:hover:not(:disabled) { background: #eef2ff; }
+.zk-btn.orange { background: var(--zk-accent); border-color: var(--zk-accent); color: #1c1917; }
+.zk-btn.orange:hover:not(:disabled) { background: #fb923c; }
+.zk-btn.lg { font-size: 1.1rem; padding: 14px 26px; }
+
+.zk-field { display: grid; gap: 6px; font-weight: 600; font-size: .9rem; color: var(--zk-muted); }
+.zk-seg { display: inline-flex; border: 1px solid var(--zk-line); border-radius: 999px; overflow: hidden; background: #fff; }
+.zk-seg button { font: 600 .95rem "Inter", sans-serif; border: 0; background: none; padding: 9px 16px; cursor: pointer; color: var(--zk-text); }
+.zk-seg button + button { border-left: 1px solid var(--zk-line); }
+.zk-seg button.on { background: var(--zk-primary); color: #fff; }
+
+/* Scoreboard */
+.zk-board { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.zk-player { border: 2px solid var(--zk-line); border-radius: 14px; padding: 12px 16px; display: grid; gap: 6px; transition: border-color .2s, box-shadow .2s; }
+.zk-player .who { font-weight: 700; display: flex; justify-content: space-between; gap: 8px; }
+.zk-player .zk-num { font-size: 2.2rem; font-weight: 800; line-height: 1; }
+.zk-bar { height: 10px; border-radius: 99px; background: #eef0f8; overflow: hidden; }
+.zk-bar span { display: block; height: 100%; width: 0; background: var(--zk-primary); transition: width .5s; }
+.zk-player.cpu .zk-bar span { background: var(--zk-cpu); }
+.zk-player.on { border-color: var(--zk-primary); box-shadow: 0 6px 16px rgba(67,56,202,.15); }
+.zk-player.cpu.on { border-color: var(--zk-cpu); box-shadow: 0 6px 16px rgba(14,116,144,.18); }
+.zk-player .tag { white-space: nowrap; font-size: .8rem; font-weight: 700; color: #fff; background: var(--zk-primary); border-radius: 99px; padding: 2px 10px; visibility: hidden; }
+.zk-player.cpu .tag { background: var(--zk-cpu); }
+.zk-player.on .tag { visibility: visible; }
+
+/* Turn panel */
+.play { display: grid; gap: 16px; text-align: center; }
+.zk-turnline { display: flex; justify-content: center; gap: 22px; flex-wrap: wrap; font-weight: 600; }
+.zk-turnline b { font: 800 1.5rem "Poppins", sans-serif; color: var(--zk-primary-dark); }
+.zk-chance { font-size: .95rem; color: var(--zk-muted); min-height: 1.4em; }
+.zk-chance b { color: var(--zk-text); }
+
+.zk-dice { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; min-height: 96px; align-items: center; }
+.zk-die { width: 84px; height: 84px; filter: drop-shadow(0 4px 0 #c7cbe0); }
+.zk-die rect { fill: #fff; stroke: #cfd3e6; stroke-width: 3; }
+.zk-die circle { fill: #1f2937; }
+.zk-pick { border: 0; background: none; padding: 0; cursor: pointer; border-radius: 20px; transition: transform .12s; }
+.zk-pick:hover .zk-die rect { stroke: var(--zk-primary); }
+.zk-pick:focus-visible { outline: 3px solid var(--zk-primary); outline-offset: 3px; }
+.zk-pick.on { transform: translateY(-8px); }
+.zk-pick.on .zk-die rect { fill: var(--zk-primary-light); stroke: var(--zk-primary); stroke-width: 6; }
+.zk-die.blank rect { fill: #eef0f8; stroke: #d7dbec; stroke-dasharray: 8 6; }
+.zk-die.scores rect { fill: var(--zk-good-bg); stroke: var(--zk-good); stroke-width: 5; }
+.zk-die.scores circle { fill: #14532d; }
+.zk-die.dud { opacity: .45; }
+.zk-die.zonked rect { fill: var(--zk-bust-bg); stroke: var(--zk-bust); }
+.zk-die.zonked circle { fill: var(--zk-bust); }
+.zk-die.spin { animation: zk-wobble .12s linear infinite; }
+@keyframes zk-wobble { 0% { transform: rotate(-8deg); } 50% { transform: rotate(8deg); } 100% { transform: rotate(-8deg); } }
+.zk-die.land { animation: zk-land .3s ease-out; }
+@keyframes zk-land { 0% { transform: scale(1.15); } 100% { transform: scale(1); } }
+@media (prefers-reduced-motion: reduce) { .zk-die.spin, .zk-die.land { animation: none; } }
+
+.zk-aside { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; min-height: 44px; align-items: center; }
+.zk-aside .lbl { font-size: .85rem; font-weight: 600; color: var(--zk-muted); }
+.zk-chip { display: inline-flex; align-items: center; gap: 6px; background: var(--zk-good-bg); border-radius: 10px; padding: 4px 10px 4px 6px; font-weight: 700; color: #14532d; }
+.zk-chip .zk-die { width: 26px; height: 26px; filter: none; }
+.zk-chip .zk-die rect { stroke-width: 6; }
+
+.zk-status { font-size: 1.1rem; font-weight: 600; min-height: 2.6em; display: grid; place-items: center; gap: 2px; }
+.zk-status .big { font: 800 1.9rem "Poppins", sans-serif; color: var(--zk-primary-dark); line-height: 1.15; }
+.zk-status.bust .big { color: var(--zk-bust); }
+.zk-status.good .big { color: var(--zk-good); }
+.zk-status.cpu .big { color: var(--zk-cpu); }
+.zk-status small { font-size: 1rem; font-weight: 500; color: var(--zk-muted); max-width: 620px; }
+
+.ask { border: 2px solid var(--zk-primary-light); border-radius: 14px; padding: 16px; display: grid; gap: 10px; justify-items: center; background: #fafaff; }
+.ask h2 { margin: 0; font-size: 1.2rem; }
+.ask input { width: 140px; height: 54px; border: 2px solid var(--zk-line); border-radius: 12px; font: 800 1.6rem "Poppins", sans-serif; text-align: center; }
+.ask input:focus { outline: none; border-color: var(--zk-primary); box-shadow: 0 0 0 3px var(--zk-primary-light); }
+.fb { font-weight: 600; min-height: 1.4em; }
+.fb.good { color: var(--zk-good); } .fb.bad { color: var(--zk-bust); }
+.breakdown { margin: 0; padding: 0; list-style: none; font-weight: 600; }
+
+/* Scoring card */
+details.zk-rules summary { cursor: pointer; font-weight: 700; }
+table.zk-card-table { border-collapse: collapse; margin-top: 10px; width: 100%; max-width: 520px; }
+.zk-card-table td { padding: 5px 8px; border-bottom: 1px solid var(--zk-line); text-align: left; }
+.zk-card-table td:last-child { text-align: right; font-weight: 700; }
+.zk-card-table td:first-child { width: 1%; white-space: nowrap; padding-right: 18px; }
+.zk-card-table .zk-die { width: 24px; height: 24px; filter: none; margin-right: 2px; vertical-align: middle; }
+
+/* Score sheet */
+.zk-sheet-wrap { overflow-x: auto; }
+table.zk-sheet { border-collapse: collapse; width: 100%; min-width: 420px; }
+.zk-sheet th, .zk-sheet td { border: 1px solid var(--zk-line); padding: 6px 8px; text-align: center; }
+.zk-sheet thead th { background: var(--zk-primary-light); color: var(--zk-primary-dark); }
+.zk-sheet thead th.cpu { background: var(--zk-cpu-light); color: var(--zk-cpu); }
+.zk-sheet td.z { color: var(--zk-bust); font-weight: 700; }
+.zk-sheet td.tot { font-weight: 700; }
+
+.result { text-align: center; display: grid; gap: 10px; }
+.final-score { font: 800 2.6rem "Poppins", sans-serif; }
+#saveNote { font-weight: 600; }
+
+@media (max-width: 640px) {
+  .zk-die { width: 58px; height: 58px; }
+  .zk-dice { gap: 10px; }
+  .zk-player .zk-num { font-size: 1.7rem; }
+  .zk-player .tag { font-size: .7rem; padding: 2px 7px; }
+  .zk-card-table .zk-die { width: 17px; height: 17px; margin-right: 1px; }
+  .zk-card-table td:first-child { padding-right: 8px; }
+  .final-score { font-size: 2rem; }
+}

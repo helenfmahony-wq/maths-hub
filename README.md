@@ -111,6 +111,7 @@ When Stage 6 tools are added, give them a top-level `tools/stage-6/<course>/<top
 | Chance Lab | tools/statistics-probability/probability/chance-lab/ | 4 |
 | Hi-Low Predictions | tools/statistics-probability/probability/hi-low-predictions/ | 4 |
 | Skunk (class index.html + student quiz.html + teacher guide + score sheet, saves to portal) | tools/statistics-probability/probability/skunk/ | 4 |
+| Zonk (student vs computer index.html + teacher guide + extra notes with scoring card and score sheet, saves to portal) | tools/statistics-probability/probability/zonk/ | 4 |
 | Egg Roulette Lab | tools/statistics-probability/probability/egg-roulette-lab/ | 5 |
 | Class Data Grapher (saves to portal) | tools/statistics-probability/data-analysis/class-data-grapher/ | 4 |
 | Quartiles & IQR Explorer | tools/statistics-probability/data-analysis/quartiles-iqr-explorer/ | 5 |

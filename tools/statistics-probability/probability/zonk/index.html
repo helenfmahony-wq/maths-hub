@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Zonk: Play the Computer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="zonk.css">
+<!--
+  Student game: Zonk against the computer. Saves to the Maths Hub portal like every student quiz:
+    - registered in assets/js/portal/toolRegistry.js as "zonk"
+    - quizSignIn.js is the last script before </body> (sign-in + "Submit my work")
+    - PlatformProgress(...) when a game starts (answered: 0) and after every score check
+    - PlatformSave(...) when the game ends
+  After each roll the student taps every die that scores and presses Set aside (2 tries, then the
+  scoring dice are shown). Marks: the student's first 10 scoring rolls are "score checks". They type the points the
+  roll is worth before the game adds it to their turn (2 tries, 1 mark each). After 10 checks
+  the game scores rolls for them. Only the score is saved, never what the student typed.
+-->
+</head>
+<body>
+
+<header class="zk-top">
+  <a class="zk-brand" href="../../../../student-practice.html">
+    <svg class="zk-logo" viewBox="0 0 100 100" aria-hidden="true"><rect x="4" y="4" width="92" height="92" rx="20" fill="#4338ca"/><circle cx="28" cy="28" r="8" fill="#fff"/><circle cx="72" cy="28" r="8" fill="#fff"/><circle cx="50" cy="50" r="8" fill="#f97316"/><circle cx="28" cy="72" r="8" fill="#fff"/><circle cx="72" cy="72" r="8" fill="#fff"/></svg>
+    Zonk</a>
+  <a class="zk-link" href="../../../../student-practice.html">← Student practice</a>
+  <div class="zk-spacer"></div>
+  <span id="signInSlot"></span>
+</header>
+
+<main class="wrap">
+
+  <!-- Start screen -->
+  <section class="zk-card" id="startCard">
+    <h1 style="margin:0 0 4px;font-size:1.7rem">Zonk: you vs the computer</h1>
+    <p class="zk-muted" style="margin:0">A push-your-luck game with six dice. Score points, then decide: bank them, or roll again and risk a <b>Zonk</b>.</p>
+    <h3 style="margin:18px 0 6px">How to play</h3>
+    <ol class="how">
+      <li>Roll all six dice. Tap <b>every die that scores</b>, then press <b>Set aside</b>. They turn green.</li>
+      <li>Then choose: <b>Bank</b> your points for this turn, or <b>roll the dice that are left</b>.</li>
+      <li>If nothing scores, that's a <b>Zonk</b>: you lose all the points from this turn.</li>
+      <li>If all six dice have scored, that's <b>hot dice</b>: you can roll all six again.</li>
+      <li>First to the target wins. Six 1s in one roll wins straight away!</li>
+    </ol>
+    <p class="zk-muted" style="margin:14px 0 0"><b>Score checks:</b> for your first 10 scoring rolls, you type how many points the roll is worth. Each one you get right is a mark: 10 marks in all. Use the scoring card on the next screen.</p>
+    <div class="row" style="margin-top:18px;gap:22px">
+      <div class="zk-field">Play to
+        <div class="zk-seg" id="targetSeg"><button type="button" data-v="2000">2000 (quick)</button><button type="button" data-v="5000" class="on">5000</button></div>
+      </div>
+      <div class="zk-field">The computer plays
+        <div class="zk-seg" id="styleSeg"><button type="button" data-v="careful">Careful</button><button type="button" data-v="balanced" class="on">Balanced</button><button type="button" data-v="bold">Bold</button></div>
+      </div>
+      <div class="zk-field">Setting aside
+        <div class="zk-seg" id="ruleSeg"><button type="button" data-v="all" class="on">Every scoring die</button><button type="button" data-v="choosy">Choosy</button></div>
+      </div>
+      <div class="zk-field">Computer speed
+        <div class="zk-seg" id="speedSeg"><button type="button" data-v="normal" class="on">Normal</button><button type="button" data-v="fast">Fast</button></div>
+      </div>
+    </div>
+    <p class="zk-muted" style="margin:12px 0 0"><b>Choosy rule:</b> you don't have to set aside every scoring die. Keep at least one, and roll the rest again. For example, keep a 1 and re-roll a 5 so you have more dice to roll.</p>
+    <div class="row" style="margin-top:20px"><button class="zk-btn lg" type="button" id="startBtn">Start game</button></div>
+  </section>
+
+  <!-- The game -->
+  <section class="zk-card play hidden" id="playCard">
+    <div class="zk-board">
+      <div class="zk-player" id="pYou">
+        <div class="who"><span>You</span><span class="tag">Your turn</span></div>
+        <div class="zk-num" id="youScore">0</div>
+        <div class="zk-bar"><span id="youBar"></span></div>
+      </div>
+      <div class="zk-player cpu" id="pCpu">
+        <div class="who"><span>Computer</span><span class="tag">Its turn</span></div>
+        <div class="zk-num" id="cpuScore">0</div>
+        <div class="zk-bar"><span id="cpuBar"></span></div>
+      </div>
+    </div>
+
+    <div class="zk-turnline">
+      <span>This turn: <b id="turnPts">0</b></span>
+      <span>Dice to roll: <b id="diceLeft">6</b></span>
+      <span>Marks: <b id="marks">0</b> / 10</span>
+    </div>
+    <div class="zk-chance" id="chance"></div>
+
+    <div class="zk-dice" id="dice" aria-live="polite"></div>
+    <div class="zk-aside" id="aside"></div>
+    <div class="zk-status" id="status" role="status" aria-live="polite"></div>
+
+    <div class="ask hidden" id="askBox">
+      <h2 id="askQ">How many points did this roll score?</h2>
+      <div class="row center">
+        <input id="askIn" type="number" inputmode="numeric" min="0" step="50" aria-labelledby="askQ">
+        <button class="zk-btn lg" type="button" id="checkBtn">Check</button>
+      </div>
+      <div class="fb" id="fb"></div>
+      <ul class="breakdown hidden" id="breakdown"></ul>
+      <button class="zk-btn lg orange hidden" type="button" id="okBtn">OK →</button>
+    </div>
+
+    <div class="row center" id="choiceRow">
+      <button class="zk-btn lg" type="button" id="rollBtn">Roll 6 dice</button>
+      <button class="zk-btn lg hidden" type="button" id="setBtn">Set aside</button>
+      <button class="zk-btn lg orange hidden" type="button" id="bankBtn">Bank 0 points</button>
+      <button class="zk-btn lg hidden" type="button" id="nextBtn">Computer's turn →</button>
+    </div>
+
+    <details class="zk-rules" open style="text-align:left">
+      <summary>Scoring card</summary>
+      <p class="zk-muted" style="margin:8px 0 0">Every die that scores is set aside. Combinations only count if they come up in one roll.</p>
+      <table class="zk-card-table" id="cardTable"></table>
+    </details>
+
+    <details class="zk-rules" style="text-align:left">
+      <summary>Score sheet</summary>
+      <div class="zk-sheet-wrap" style="margin-top:10px">
+        <table class="zk-sheet">
+          <thead>
+            <tr><th rowspan="2">Turn</th><th colspan="2">You</th><th colspan="2" class="cpu">Computer</th></tr>
+            <tr><th>Banked</th><th>Total</th><th class="cpu">Banked</th><th class="cpu">Total</th></tr>
+          </thead>
+          <tbody id="sheet"></tbody>
+        </table>
+      </div>
+    </details>
+  </section>
+
+  <!-- End of game -->
+  <section class="zk-card result hidden" id="doneCard">
+    <h2 style="margin:0" id="winText">Game over!</h2>
+    <p class="zk-muted" id="finalScores" style="margin:0"></p>
+    <div class="final-score"><span id="finalMarks">0</span> / <span id="finalTotal">10</span> marks</div>
+    <p id="saveNote">Saving your result…</p>
+    <p class="zk-muted" style="margin:0">Think about it: when did you bank, and why? Did the computer's way of playing work better than yours?</p>
+    <div class="row center">
+      <button class="zk-btn lg" type="button" id="againBtn">Play again</button>
+      <a class="zk-btn lg ghost" href="../../../../student-practice.html">Back to practice</a>
+    </div>
+  </section>
+
+</main>
+
+<script src="zonk.js"></script>
+<script>
+(function () {
+  "use strict";
+  var Z = window.Zonk;
+  var CHECKS = 10;
+  var TOOL = { toolId: "zonk", title: "Zonk", topic: "Probability", total: CHECKS };
+  var $ = function (id) { return document.getElementById(id); };
+  var reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  var opts = { target: 5000, style: "balanced", speed: "normal", rule: "all" };
+  var g = null;   // the game in progress
+
+  // ---------- settings ----------
+  function seg(id, key, num) {
+    $(id).addEventListener("click", function (e) {
+      var b = e.target.closest("button"); if (!b) return;
+      opts[key] = num ? +b.dataset.v : b.dataset.v;
+      $(id).querySelectorAll("button").forEach(function (x) { x.classList.toggle("on", x === b); });
+    });
+  }
+  seg("targetSeg", "target", true); seg("styleSeg", "style"); seg("speedSeg", "speed"); seg("ruleSeg", "rule");
+
+  // ---------- scoring card ----------
+  (function () {
+    var rows = [
+      [[1], "Each 1", "100"], [[5], "Each 5", "50"], [[1, 1, 1], "Three 1s", "1000"],
+      [[2, 2, 2], "Three 2s", "200"], [[3, 3, 3], "Three 3s", "300"], [[4, 4, 4], "Three 4s", "400"],
+      [[5, 5, 5], "Three 5s", "500"], [[6, 6, 6], "Three 6s", "600"],
+      [[1, 2, 3, 4, 5, 6], "A run, 1 to 6", "1000"], [[2, 2, 4, 4, 6, 6], "Any three pairs", "1000"],
+      [[1, 1, 1, 1, 1, 1], "Six 1s", "You win!"]
+    ];
+    $("cardTable").innerHTML = rows.map(function (r) {
+      return "<tr><td>" + r[0].map(function (f) { return Z.dieSVG(f); }).join("") + "</td><td>" + r[1] + "</td><td>" + r[2] + "</td></tr>";
+    }).join("");
+  })();
+
+  // ---------- helpers ----------
+  function show(id) { ["startCard", "playCard", "doneCard"].forEach(function (c) { $(c).classList.toggle("hidden", c !== id); }); window.scrollTo(0, 0); }
+  function wait(ms) { return opts.speed === "fast" ? ms * 0.4 : ms; }
+  function later(fn, ms) { g.timer = setTimeout(function () { g.timer = null; fn(); }, wait(ms)); }
+  function plural(n, one, many) { return n + " " + (n === 1 ? one : many); }
+  function progress() { if (window.PlatformProgress) PlatformProgress(Object.assign({ score: g.marks, answered: g.answered }, TOOL)); }
+
+  function status(big, small, kind) {
+    $("status").className = "zk-status" + (kind ? " " + kind : "");
+    $("status").innerHTML = '<span class="big">' + big + "</span>" + (small ? "<small>" + small + "</small>" : "");
+  }
+  function buttons(list) {
+    ["rollBtn", "setBtn", "bankBtn", "nextBtn"].forEach(function (b) { $(b).classList.toggle("hidden", list.indexOf(b) < 0); });
+    $("rollBtn").disabled = false; $("bankBtn").disabled = false; $("nextBtn").disabled = false;
+    g.lockUntil = Date.now() + 400;   // a double-click on one button mustn't press the next one
+  }
+  function guard(fn) { return function () { if (g && Date.now() < (g.lockUntil || 0)) return; fn(); }; }
+
+  function paintBoard() {
+    $("youScore").textContent = g.scores[0];
+    $("cpuScore").textContent = g.scores[1];
+    $("youBar").style.width = Math.min(100, g.scores[0] / g.target * 100) + "%";
+    $("cpuBar").style.width = Math.min(100, g.scores[1] / g.target * 100) + "%";
+    $("pYou").classList.toggle("on", g.who === 0);
+    $("pCpu").classList.toggle("on", g.who === 1);
+    $("turnPts").textContent = g.turnPts;
+    $("diceLeft").textContent = g.diceLeft;
+    $("marks").textContent = g.marks;
+    var z = Z.ZONK[g.diceLeft];
+    $("chance").innerHTML = "Chance of a Zonk when rolling " + plural(g.diceLeft, "die", "dice") + ": <b>" + z.frac + "</b>, about <b>" + z.pct + "%</b> (" + z.about + ")";
+  }
+  function paintAside() {
+    if (!g.aside.length) { $("aside").innerHTML = ""; return; }
+    $("aside").innerHTML = '<span class="lbl">Set aside this turn:</span>' + g.aside.map(function (a) {
+      return '<span class="zk-chip">' + a.faces.map(function (f) { return Z.dieSVG(f); }).join("") + " " + a.pts + "</span>";
+    }).join("");
+  }
+  function blankDice(n) { var h = ""; for (var i = 0; i < n; i++) h += Z.blankSVG(); $("dice").innerHTML = h; }
+  function paintDice(faces, r, used) {
+    used = used || r.used;
+    $("dice").innerHTML = faces.map(function (f, i) {
+      var cls = "land " + (r.zonk ? "zonked" : used[i] ? "scores" : "dud");
+      return Z.dieSVG(f, cls);
+    }).join("");
+  }
+  // Your roll: plain dice you tap to pick the ones to set aside.
+  function paintPick(faces, land) {
+    $("dice").innerHTML = faces.map(function (f, i) {
+      var on = g.sel[i];
+      return '<button type="button" class="zk-pick' + (on ? " on" : "") + '" data-i="' + i + '" aria-pressed="' + on + '">' + Z.dieSVG(f, land ? "land" : "") + "</button>";
+    }).join("");
+    var n = g.sel.filter(Boolean).length;
+    $("setBtn").textContent = n ? "Set aside " + plural(n, "die", "dice") : "Set aside";
+    $("setBtn").disabled = n === 0;
+  }
+  function animate(faces, done) {
+    if (reduced) { done(); return; }
+    var ticks = 0;
+    var t = setInterval(function () {
+      $("dice").innerHTML = faces.map(function () { return Z.dieSVG(1 + Math.floor(Math.random() * 6), "spin"); }).join("");
+      if (++ticks >= 9) { clearInterval(t); done(); }
+    }, 70);
+  }
+  function chime(low) {
+    try {
+      var C = window.AudioContext || window.webkitAudioContext; if (!C) return;
+      var ctx = chime.ctx || (chime.ctx = new C());
+      var o = ctx.createOscillator(), gain = ctx.createGain();
+      o.type = "triangle"; o.frequency.value = low ? 180 : 660;
+      gain.gain.setValueAtTime(0.15, ctx.currentTime); gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.4);
+      o.connect(gain); gain.connect(ctx.destination); o.start(); o.stop(ctx.currentTime + 0.45);
+    } catch (e) {}
+  }
+  function breakdownText(r) {
+    return r.parts.map(function (p) { return p.label + " = " + p.pts; }).join(" · ") + (r.parts.length > 1 ? " · Total " + r.pts : "");
+  }
+
+  // ---------- one roll (either player) ----------
+  function roll(after) {
+    g.busy = true;
+    var faces = Z.rollDice(g.diceLeft);
+    animate(faces, function () {
+      var r = Z.score(faces);
+      paintDice(faces, r);
+      g.busy = false;
+      chime(r.zonk);
+      after(faces, r);
+    });
+  }
+  function keep(faces, r) {
+    // Set aside every scoring die and add the points to this turn.
+    var kept = faces.filter(function (f, i) { return r.used[i]; });
+    g.turnPts += r.pts;
+    g.aside.push({ faces: kept, pts: r.pts });
+    g.diceLeft -= kept.length;
+    var hot = g.diceLeft === 0;
+    if (hot) g.diceLeft = 6;
+    paintAside(); paintBoard();
+    return hot;
+  }
+  function record(who, banked) {
+    var row = g.sheet[g.turnNo - 1];
+    row[who] = { banked: banked, total: g.scores[who] };
+    var html = g.sheet.map(function (r, i) {
+      function cells(c) { return c ? '<td class="' + (c.banked === 0 ? "z" : "") + '">' + (c.banked === 0 ? "Zonk 0" : c.banked) + '</td><td class="tot">' + c.total + "</td>" : "<td></td><td></td>"; }
+      return "<tr><td>" + (i + 1) + "</td>" + cells(r[0]) + cells(r[1]) + "</tr>";
+    }).join("");
+    $("sheet").innerHTML = html;
+  }
+  function newTurn(who) {
+    g.who = who; g.turnPts = 0; g.diceLeft = 6; g.aside = [];
+    if (who === 0) { g.turnNo++; g.sheet.push([null, null]); }
+    blankDice(6); paintAside(); paintBoard();
+  }
+
+  // ---------- game ----------
+  function startGame() {
+    if (g && g.timer) clearTimeout(g.timer);
+    g = { target: opts.target, style: opts.style, rule: opts.rule, scores: [0, 0], who: 0, turnPts: 0, diceLeft: 6, aside: [],
+          sheet: [], turnNo: 0, marks: 0, answered: 0, tries: 0, phase: "", busy: false, timer: null, pending: null };
+    $("sheet").innerHTML = "";
+    progress();   // a new attempt: nothing answered yet
+    show("playCard");
+    youStart();
+  }
+
+  // ----- your turn -----
+  function youStart() {
+    newTurn(0);
+    g.phase = "roll";
+    status("Your turn", "Roll all six dice.");
+    $("rollBtn").textContent = "Roll 6 dice";
+    buttons(["rollBtn"]);
+  }
+  function youRoll() {
+    if (g.busy || g.phase !== "roll" && g.phase !== "decide") return;
+    g.phase = "rolling";
+    $("rollBtn").disabled = true; $("bankBtn").disabled = true;
+    status("Rolling…", "");
+    roll(function (faces, r) {
+      if (r.sixOnes) { status("Six 1s!", "That wins the game straight away!", "good"); buttons([]); return later(function () { finish(0, "six"); }, 1600); }
+      if (r.zonk) {
+        g.phase = "pass";
+        status("Zonk!", "Nothing scores. You lose the " + g.turnPts + " points from this turn.", "bust");
+        g.turnPts = 0; paintBoard(); record(0, 0);
+        $("nextBtn").textContent = "Computer's turn →";
+        buttons(["nextBtn"]); $("nextBtn").focus();
+        return;
+      }
+      g.pending = { faces: faces, r: r }; g.sel = faces.map(function () { return false; }); g.pickTries = 0;
+      g.phase = "pick";
+      buttons(["setBtn"]);
+      paintPick(faces, true);
+      status("Which dice score?", g.rule === "choosy"
+        ? "Choosy rule: tap the scoring dice you want to keep (at least one), then press Set aside. You can roll the rest again."
+        : "Tap every die that scores, then press Set aside. Use the scoring card.");
+    });
+  }
+  function pickDie(e) {
+    var b = e.target.closest(".zk-pick");
+    if (!b || g.phase !== "pick") return;
+    var i = +b.dataset.i;
+    g.sel[i] = !g.sel[i];
+    paintPick(g.pending.faces, false);
+  }
+  function listOf(xs) { return xs.length < 2 ? xs.join("") : xs.slice(0, -1).join(", ") + " and " + xs[xs.length - 1]; }
+  function tally(list) { var c = [0, 0, 0, 0, 0, 0, 0]; list.forEach(function (f) { c[f]++; }); return c; }
+  function setAside() {
+    if (g.phase !== "pick") return;
+    var p = g.pending, faces = p.faces, r = p.r;
+    if (g.rule === "choosy") return setAsideChoosy();
+    var picked = tally(faces.filter(function (f, i) { return g.sel[i]; }));
+    var scoring = tally(faces.filter(function (f, i) { return r.used[i]; }));
+    var extra = [], missing = 0;
+    for (var f = 1; f <= 6; f++) {
+      if (picked[f] > scoring[f]) extra.push(f);
+      if (picked[f] < scoring[f]) missing += scoring[f] - picked[f];
+    }
+    if (!extra.length && !missing) {
+      paintDice(faces, r, g.sel);
+      return scored("Correct!");
+    }
+    g.pickTries++;
+    var why = extra.length
+      ? "You picked " + listOf(extra.map(function (f) { return "a " + f; })) + (extra.length === 1 ? ", which doesn't" : ", which don't") + " score in this roll."
+      : "You've left " + (missing === 1 ? "a die" : missing + " dice") + " that score" + (missing === 1 ? "s" : "") + ". Every die that scores must be set aside.";
+    if (g.pickTries < 2) {
+      status("Not quite", why + " Try again.", "bust");
+      return;
+    }
+    paintDice(faces, r);
+    scored("Not quite. The green dice are the ones that score.");
+  }
+  function setAsideChoosy() {
+    var p = g.pending, faces = p.faces;
+    var picked = faces.filter(function (f, i) { return g.sel[i]; });
+    var c = Z.choosyCheck(picked);
+    if (c.ok) {
+      // Score only the dice kept. The rest go back in the cup.
+      paintDice(faces, { zonk: false }, g.sel);
+      g.pending = { faces: picked, r: c.r };
+      return scored("Set aside.");
+    }
+    g.pickTries++;
+    var duds = c.dud.slice().sort();
+    var why = "The " + listOf(duds.map(String)) + " you picked " + (duds.length === 1 ? "doesn't" : "don't") + " score on " + (duds.length === 1 ? "its" : "their") + " own. Keep a 1, a 5, or three of a kind.";
+    if (g.pickTries < 2) { status("Not quite", why + " Try again.", "bust"); return; }
+    paintDice(faces, p.r);
+    scored("Not quite. The green dice score. This time you'll keep all of them.");
+  }
+  function scored(msg) {
+    var p = g.pending;
+    if (g.answered < CHECKS) return ask(msg);
+    g.pending = null;
+    afterKeep(p.faces, p.r, true, /^Not quite/.test(msg) ? " " + msg : "");
+  }
+  function afterKeep(faces, r, say, note) {
+    var hot = keep(faces, r);
+    note = note || "";
+    g.phase = "decide";
+    if (hot) status("Hot dice!", "All six dice have scored. Bank " + g.turnPts + ", or pick up all six and keep going." + note, "good");
+    else if (say) status("+" + r.pts + " points", breakdownText(r) + ". Bank, or roll the " + plural(g.diceLeft, "die", "dice") + " left?" + note);
+    else status(g.turnPts + " points this turn", "Bank, or roll the " + plural(g.diceLeft, "die", "dice") + " left?" + note);
+    $("rollBtn").textContent = "Roll " + plural(g.diceLeft, "die", "dice");
+    $("bankBtn").textContent = "Bank " + g.turnPts + " points";
+    buttons(["rollBtn", "bankBtn"]);
+  }
+  function youBank() {
+    if (g.busy || g.phase !== "decide") return;
+    g.phase = "pass";
+    g.scores[0] += g.turnPts;
+    record(0, g.turnPts);
+    var banked = g.turnPts;
+    g.turnPts = 0; paintBoard();
+    if (g.scores[0] >= g.target) { status("You banked " + banked + "!", "That takes you to " + g.scores[0] + ".", "good"); buttons([]); return later(function () { finish(0); }, 1400); }
+    status("Banked " + banked, "Your score is now " + g.scores[0] + ".", "good");
+    $("nextBtn").textContent = "Computer's turn →";
+    buttons(["nextBtn"]); $("nextBtn").focus();
+  }
+
+  // ----- score check -----
+  function ask(msg) {
+    g.phase = "ask"; g.tries = 0;
+    buttons([]);
+    status("Score check " + (g.answered + 1) + " of " + CHECKS, (msg ? msg + " " : "") + "Now work out the points for the green dice. Use the scoring card.");
+    $("askQ").textContent = "How many points did this roll score?";
+    $("askIn").value = ""; $("askIn").disabled = false; $("checkBtn").disabled = false;
+    $("fb").textContent = ""; $("fb").className = "fb";
+    $("breakdown").classList.add("hidden"); $("okBtn").classList.add("hidden");
+    $("askBox").classList.remove("hidden");
+    setTimeout(function () { $("askIn").focus(); }, 30);
+  }
+  function check() {
+    if (g.phase !== "ask") return;
+    var raw = $("askIn").value.trim();
+    if (!/^\d+$/.test(raw)) { $("fb").className = "fb bad"; $("fb").textContent = "Type a whole number."; return; }
+    var r = g.pending.r, right = +raw === r.pts;
+    g.tries++;
+    if (!right && g.tries < 2) {
+      $("fb").className = "fb bad";
+      $("fb").textContent = "Not quite. Check the scoring card and try once more.";
+      $("askIn").select(); return;
+    }
+    g.phase = "checked";
+    $("askIn").disabled = true; $("checkBtn").disabled = true;
+    if (right) g.marks++;
+    g.answered++;
+    progress();   // powers the "Submit my work" button
+    paintBoard();
+    $("fb").className = "fb " + (right ? "good" : "bad");
+    $("fb").textContent = right ? "Correct! " + r.pts + " points." : "Not this time. The roll scores " + r.pts + ".";
+    $("breakdown").innerHTML = r.parts.map(function (p) { return "<li>" + p.label + " = " + p.pts + "</li>"; }).join("");
+    $("breakdown").classList.remove("hidden");
+    $("okBtn").classList.remove("hidden"); $("okBtn").focus();
+    g.lockUntil = Date.now() + 400;
+  }
+  function okDone() {
+    if (g.phase !== "checked") return;
+    $("askBox").classList.add("hidden");
+    var p = g.pending; g.pending = null;
+    afterKeep(p.faces, p.r, false, g.answered === CHECKS ? " That was your last score check: from now on the game scores your rolls for you." : "");
+  }
+
+  // ----- computer's turn -----
+  function cpuStart() {
+    if (g.phase !== "pass") return;
+    newTurn(1);
+    g.phase = "cpu";
+    buttons([]);
+    status("Computer's turn", "It rolls all six dice.", "cpu");
+    later(cpuRoll, 900);
+  }
+  function cpuRoll() {
+    status("Computer rolls " + plural(g.diceLeft, "die", "dice") + "…", "", "cpu");
+    roll(function (faces, r) {
+      if (r.sixOnes) { status("Six 1s!", "The computer wins the game straight away.", "bust"); return later(function () { finish(1, "six"); }, 1800); }
+      if (r.zonk) {
+        status("Zonk!", "Nothing scores. The computer loses the " + g.turnPts + " points from this turn.", "good");
+        g.turnPts = 0; paintBoard(); record(1, 0);
+        return cpuDone();
+      }
+      var why = "";
+      g.cpuChose = false;
+      if (g.rule === "choosy") {
+        var k = Z.computerKeeps({ faces: faces, r: r, style: g.style, turnPts: g.turnPts, diceLeft: g.diceLeft, mine: g.scores[1], theirs: g.scores[0], target: g.target });
+        if (k.why) {
+          var mask = faces.map(function (f, i) { return k.idx.indexOf(i) >= 0; });
+          paintDice(faces, r, mask);
+          faces = k.faces; r = k.r; why = " “" + k.why + "”"; g.cpuChose = true;
+        }
+      }
+      var hot = keep(faces, r);
+      status("+" + r.pts + (hot ? ". Hot dice!" : ""), breakdownText(r) + why, "cpu");
+      later(cpuThink, why ? 2200 : 1300);
+    });
+  }
+  function cpuThink() {
+    var d = Z.computerDecides({ style: g.style, turnPts: g.turnPts, diceLeft: g.diceLeft, mine: g.scores[1], theirs: g.scores[0], target: g.target });
+    if (g.cpuChose && d.bank && g.scores[1] + g.turnPts < g.target) d = { bank: false, why: "I kept fewer dice so I could roll more of them, so I'll roll." };
+    status(d.bank ? "Computer banks " + g.turnPts : "Computer rolls again", "“" + d.why + "”", "cpu");
+    if (d.bank) {
+      later(function () {
+        g.scores[1] += g.turnPts; record(1, g.turnPts);
+        var banked = g.turnPts; g.turnPts = 0; paintBoard();
+        if (g.scores[1] >= g.target) return later(function () { finish(1); }, 1200);
+        status("Computer banked " + banked, "Its score is now " + g.scores[1] + ".", "cpu");
+        cpuDone();
+      }, 1500);
+    } else later(cpuRoll, 1600);
+  }
+  function cpuDone() {
+    g.phase = "yourgo";
+    $("nextBtn").textContent = "Your turn →";
+    buttons(["nextBtn"]); $("nextBtn").focus();
+  }
+
+  function next() {
+    if (g.busy) return;
+    if (g.phase === "pass") cpuStart();
+    else if (g.phase === "yourgo") youStart();
+  }
+
+  // ---------- end ----------
+  function finish(winner, how) {
+    g.phase = "over";
+    $("winText").textContent = winner === 0 ? (how === "six" ? "Six 1s! You win!" : "You win!") : (how === "six" ? "The computer rolled six 1s and wins." : "The computer wins this time.");
+    $("finalScores").textContent = "You " + g.scores[0] + " · Computer " + g.scores[1] + " (playing to " + g.target + ")";
+    var total = g.answered;   // usually 10; fewer if the game ended before 10 scoring rolls
+    $("finalMarks").textContent = g.marks;
+    $("finalTotal").textContent = total;
+    show("doneCard");
+    if (!total) { $("saveNote").textContent = "No score checks were answered this game, so there's nothing to save."; return; }
+    $("saveNote").textContent = "Saving your result…";
+    var p = window.PlatformSave ? PlatformSave(Object.assign({}, TOOL, { score: g.marks, total: total })) : Promise.resolve({ saved: false });
+    Promise.resolve(p).then(function (r) {
+      $("saveNote").textContent = r && r.saved
+        ? "Saved. Your teacher can see this result on their dashboard."
+        : "Not saved (you're playing as a guest). Tell your teacher your marks.";
+    });
+  }
+
+  // ---------- wiring ----------
+  $("startBtn").addEventListener("click", startGame);
+  $("rollBtn").addEventListener("click", guard(youRoll));
+  $("setBtn").addEventListener("click", guard(setAside));
+  $("dice").addEventListener("click", pickDie);
+  $("bankBtn").addEventListener("click", guard(youBank));
+  $("nextBtn").addEventListener("click", guard(next));
+  $("checkBtn").addEventListener("click", check);
+  $("okBtn").addEventListener("click", guard(okDone));
+  $("askIn").addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); check(); } });
+  $("againBtn").addEventListener("click", function () { show("startCard"); });
+})();
+</script>
+
+<!-- Student sign-in, "Submit my work" and PlatformSave(). Keep this as the last thing before </body>. -->
+<script src="../../../../assets/js/portal/quizSignIn.js"></script>
+</body>
+</html>
